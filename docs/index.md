@@ -17,7 +17,7 @@ projects, which lives under `docs/audits/`.
   [design](projects/fjw/design.md) and the superseded issue-verbs proposal.
 - [ghw](projects/ghw/index.md): the Wrapper over GitHub, with the triage
   reference wrappers; its [design](projects/ghw/design.md) and the
-  triage-library-rebase proposal.
+  superseded triage-library-rebase proposal.
 - [gitw](projects/gitw/index.md): the Wrapper over git; its
   [design](projects/gitw/design.md), the trunk-sync proposal, and the
   read-rule audit.

@@ -281,11 +281,11 @@ repo, and this file is meant to be read and edited); a path under `docs/`
 (repos lay out their docs differently, so finding it would need
 configuration); and the tracker's own directory such as `.beads/` (it ties
 the schema to one tracker, and GitHub and Forgejo have no such directory).
-This answers `agent-tooling-wx5`
-(one canonical per-repo config home) for the schema. `TRIAGE.md`'s config
-block is not folded into this file's JSON block: it holds one board's
-opaque GitHub IDs, which only the GitHub triage scripts read, and that
-Issue stays open for what becomes of it.
+`TRIAGE.md`'s config block is not folded into this file's JSON block: it
+holds one board's opaque GitHub IDs, which only the GitHub triage scripts
+read. It goes away with those scripts, and where the two items that
+outlive it go (the digest's issue number and the board choice) is
+`agent-tooling-2340.5`.
 
 ### The shipped default
 
