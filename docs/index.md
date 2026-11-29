@@ -14,7 +14,7 @@ projects, which lives under `docs/audits/`.
 
 - [bdw](projects/bdw/index.md): the Wrapper over Beads.
 - [fjw](projects/fjw/index.md): the Wrapper over a Forgejo forge; its
-  [design](projects/fjw/design.md) and the issue-verbs proposal.
+  [design](projects/fjw/design.md) and the superseded issue-verbs proposal.
 - [ghw](projects/ghw/index.md): the Wrapper over GitHub, with the triage
   reference wrappers; its [design](projects/ghw/design.md) and the
   triage-library-rebase proposal.
