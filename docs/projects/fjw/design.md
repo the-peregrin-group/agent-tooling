@@ -1,8 +1,11 @@
 # fjw design
 
 How the Forgejo Wrapper works and why. What is shipped and what is planned
-is in [index.md](index.md); the planned issue Verbs are specified in
-[issue-verbs.md](issue-verbs.md). fjw is motivated by the same concerns and
+is in [index.md](index.md). The issue and label Verbs have no design yet:
+the scoping task of `agent-tooling-1vr` (implement the fjw issue and label
+Verbs), `agent-tooling-u9n.25`, writes it as a new dated proposal, and
+[issue-verbs.md](issue-verbs.md) is an earlier proposal it supersedes, not
+the plan. fjw is motivated by the same concerns and
 design choices that led to the GitHub Wrapper, and this doc assumes them;
 refer to the [ghw design](../ghw/design.md) for background.
 
@@ -285,8 +288,9 @@ nothing runs from a checkout is the
 - **`fjw-pr-edit`.** Not an anti-Verb like merge, but the burden of proof
   for editing a PR is high: a PR is close to done when opened, and changes
   append as comments. The convention is that a later comment supersedes the
-  description. Issues differ: they are living documents, so the planned
-  issue Verbs include an edit Verb ([issue-verbs.md](issue-verbs.md)).
+  description. Issues differ: they are living documents, so this
+  rejection does not carry over to an issue edit Verb; whether fjw gets
+  one is for the issue Verbs' design (`agent-tooling-u9n.25`).
 - **Exit 3 for a number of the wrong kind.** Its case: "there is no PR 12"
   is literally true, it is the server's own 404 with no policy added, and
   it costs no extra request. Rejected because 3 means "treat as an answer",

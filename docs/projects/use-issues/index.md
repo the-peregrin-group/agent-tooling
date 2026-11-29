@@ -25,9 +25,11 @@ reorganizes children, not only adds them, and
 (the block also holds the state order, the Entry State, the Close Reasons,
 and every colour). The work is
 tracked under `agent-tooling-u9n` (split the Issue
-Tracker skills into a generic layer and platform layers); the Wrapper work
-is tracked in `agent-tooling-84n3` (bdw), `agent-tooling-fyxo` (ghw),
-`agent-tooling-1vr` (fjw), and `agent-tooling-2340` (the triage scripts).
+Tracker skills into a generic layer and platform layers). The Wrapper work is
+three child epics of it, `agent-tooling-84n3` (bdw), `agent-tooling-fyxo`
+(ghw), and `agent-tooling-1vr` (fjw), which all build to the shared
+issue-Verb grammar that `agent-tooling-u9n.27` defines; the triage scripts
+are an epic of their own, `agent-tooling-2340`.
 
 ## Status
 
@@ -59,8 +61,9 @@ is tracked in `agent-tooling-84n3` (bdw), `agent-tooling-fyxo` (ghw),
   Close Reason (`agent-tooling-u9n.22`).
 - Nothing checks that a repo's Beads holds the kinds, priorities, and
   labels its Tracker Schema declares (`agent-tooling-u9n.23`).
-- fjw's issue-Verbs design plans labels that ignore the Tracker Schema
-  (`agent-tooling-u9n.25`).
+- fjw has no issue or label Verbs, and no design for them that follows
+  the Tracker Schema: the one earlier proposal is superseded and was never
+  built (`agent-tooling-u9n.25`).
 - `setup-issue-tracker` cannot register a repo's Forge identities: ghw has
   none yet and acts as whoever `gh` is authenticated as, and fjw has only
   its one machine account (`agent-tooling-fyxo`, `agent-tooling-1vr`).
