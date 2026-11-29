@@ -603,7 +603,9 @@ writes to this repo, and the flag only narrows which board is touched.
 
 The `triage-*` wrappers do not use this library yet: they carry their own
 `lib_gh.py` and `lib_profile.py`, and `triage-apply-sync` declares its own
-terminal-state set. The planned rebase is
+terminal-state set. They will not be rebased onto it: the scripts are to
+be replaced by ghw Verbs and deleted (`agent-tooling-2340`), which
+supersedes the earlier proposal
 [triage-library-rebase.md](triage-library-rebase.md).
 
 ## Skills

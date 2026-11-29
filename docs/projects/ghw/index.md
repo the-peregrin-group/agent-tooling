@@ -42,20 +42,20 @@ How and why it works: [design.md](design.md).
 | GitHub mechanics of a triage pass: bulk reads and bounded unattended writes | shipped | `triage-*` scripts |
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
-| `triage-*` wrappers rebased onto the shared library | planned | [triage-library-rebase.md](triage-library-rebase.md); `agent-tooling-t7y` |
+| `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps
 
-- `ghw-issue-close` cannot carry GitHub's `state_reason` (completed or not
-  planned), which `triage-apply-sync` reads to choose Done or Rejected
-  (`agent-tooling-0fm`).
+- `ghw-issue-close` cannot carry a Close Reason: every close is recorded
+  as completed, whatever the repo's Tracker Schema declares
+  (`agent-tooling-u9n.22`).
 - Unattended triage cannot run in a repo whose project or local settings
   grant ghw write Verbs; no mechanism isolates the pass from those grants
   (`agent-tooling-ys3`).
 - The triage bootstrap (`DEPLOYMENT.md` §6) creates the ledger issue with
-  raw `gh issue create` instead of a Verb. The ledger is a `meta` issue
-  classified like any other; which `area:` label it takes is not decided
-  (`agent-tooling-5kf`).
+  raw `gh issue create` instead of a Verb (`agent-tooling-2340.4`). The
+  ledger is a `meta` issue classified like any other; which `area:` label
+  it takes is not decided (`agent-tooling-2340.5`).
 - `ghw-board-sync`'s write path, including `new` and `migrate`, has never
   run against the live GitHub API; it is verified by schema introspection
   and unit tests only (`agent-tooling-2ul`).
@@ -80,11 +80,11 @@ How and why it works: [design.md](design.md).
   Tracker Schema, and work to eight board `Status` options where the
   default Issue State Diagram has six open states and one closed one:
   `triage-apply-sync` writes Done or Rejected to a closed issue and sends a
-  reopened one to Needs Scope whatever the diagram says
-  (`agent-tooling-u9n.12`). So the scripts do not work on a board whose
+  reopened one to Needs Scope whatever the diagram says. So the scripts
+  do not work on a board whose
   `Status` options follow a schema without Done and Rejected: one made by
   `ghw-board-sync new`, or one `migrate` has brought to the shipped
-  default (`agent-tooling-2340.3`).
+  default (`agent-tooling-2340.3`, `agent-tooling-2340.4`).
 - No `triage-*` script comments on an issue or adds the `human` label, so
   an unattended pass lists its findings in the ledger instead of putting
   each on the affected issue (`agent-tooling-u9n.13`).

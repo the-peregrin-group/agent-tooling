@@ -80,7 +80,7 @@ are an epic of their own, `agent-tooling-2340`.
   the `TRIAGE.md` profile and work to the eight `Status` options boards
   carried before the board followed the Tracker Schema, so they do not
   work on a board whose options follow the default's states
-  (`agent-tooling-u9n.12`, `agent-tooling-2340.3`).
+  (`agent-tooling-2340.3`, `agent-tooling-2340.4`).
 - An unattended GitHub pass cannot put a finding on the affected issue with
   the `human` label, so it lists findings in its digest instead
   (`agent-tooling-u9n.13`); and it cannot read an issue's body, its
