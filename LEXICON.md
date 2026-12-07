@@ -35,6 +35,31 @@ during integration).
   argument that varies
 - _Avoid_: command, subcommand
 
+**Wrapper Keyword**: A fixed literal in an invocation of a Wrapper that
+comes before any Wrapper Argument and is part of what uniquely identifies
+the Verb to run (e.g., in an invocation that begins `ghw issue close`,
+`issue` and `close` together identify the Verb and are its Wrapper
+Keywords; what follows them, such as the repo and the Issue ID, is not).
+- _Invariants_: every part of an invocation after the Wrapper is either a
+  Wrapper Keyword or a Wrapper Argument, never both; every Wrapper Keyword
+  comes before the first Wrapper Argument
+- _Avoid_: subcommand, term
+
+**Wrapper Argument**: A value supplied in an invocation of a Wrapper that
+parameterizes the operation without changing which operation runs (e.g., a
+repo, an Issue ID, a filter).
+- _Invariants_: never part of a Verb's name; comes after every Wrapper
+  Keyword
+- _Avoid_: parameter, option
+
+**Verb Group**: A named grouping of a Wrapper's Verbs that share the leading
+Wrapper Keywords of their names (e.g., a Wrapper's Verbs on Issues). The
+names of a Wrapper's Verbs form a tree of Wrapper Keywords: a Verb is a
+leaf, and a Verb Group is a branch node, a run of Wrapper Keywords that is
+not itself a Verb and has Verbs or finer Verb Groups beneath it.
+- _Invariants_: never itself a Verb, so never invoked as an operation
+- _Avoid_: noun, namespace, command group
+
 **Exit-code contract**: The fixed meaning of an exit status, shared by all
 agent-tooling software, that tells the caller what to do next (e.g., proceed,
 fix the call, treat it as an answer, ask a human) without knowing which tool
@@ -374,6 +399,12 @@ discarded as already captured or outdated.
 ## Relationships
 
 - gitw, ghw, fjw, and bdw are Wrappers; each Wrapper offers one or more Verbs.
+- Every part of an invocation after the Wrapper is either a Wrapper Keyword
+  or a Wrapper Argument, never both; the Wrapper Keywords come first.
+- Within a Wrapper, a run of Wrapper Keywords names a Verb or a Verb Group,
+  never both.
+- A Wrapper has zero or more Verb Groups; a Verb Group contains one or more
+  Verbs or finer Verb Groups, and a Verb sits directly in at most one.
 - Every mutating gitw Verb is scoped by exactly one Roster label and one
   Branch prefix; fjw-pr-comment is scoped by one Branch prefix.
 - A project has zero or more Agent integration branches; each is distinct
