@@ -322,9 +322,62 @@ them with the kinds and levels the repo's own tracker has is the setup
 skill's step when it copies the file (`agent-tooling-u9n.9`, write
 setup-issue-tracker).
 
-Where an Issue State is recorded on a forge with no status mechanism is
-left open in the default, per platform, until `agent-tooling-vb2v` (where
-an Issue State is recorded on forges with no status mechanism) decides it.
+### Where an Issue State is recorded
+
+Where an Issue State is recorded is not a repo's choice. It follows from
+the platform and whether a board is linked, so the default states it for
+every platform and leaves nothing for a repo to designate
+(`agent-tooling-vb2v`, where an Issue State is recorded on forges with no
+status mechanism). On Beads it is the Issue's status, and on GitHub with a
+linked project board the board's `Status` field. On a forge with no board,
+which is Forgejo always and GitHub when the repo has no linked board, it is
+one label on an exclusive axis whose values are the open Issue States only.
+That an Issue is Closed is the forge's own closed, and the label carries no
+closed value.
+
+The Wrapper owns that label. It creates the labels from the Issue States
+the Tracker Schema already declares, sets one at filing, swaps it on a
+state move, and refuses a second one on an Issue. On Forgejo it
+uses exclusive scoped labels where the server has them, so the platform
+holds an Issue to one label as well; otherwise the Wrapper enforces that
+alone, as on GitHub. Whether the Forgejo version in use has them is not
+yet probed.
+
+The state labels are internal to the Wrapper: an agent passes the Tracker
+Schema's state names and never a label name. So nothing is added to the
+Issue Label Schema or to the JSON block, and the default's line for such a
+forge states the rule and declares no label.
+
+No forge Wrapper does this yet. Building it is scoped with the issue Verbs
+of each: `agent-tooling-u9n.25` (scope fjw's issue Verbs) and
+`agent-tooling-fyxo.1` (scope ghw's issue Verbs). Until then a forge repo
+with no board records no state beyond open and closed, which is a Known
+gap in [index.md](index.md).
+
+### Where a Close Reason is recorded
+
+A Close Reason is recorded in a label of its own, apart from the Issue
+State, on every platform: Beads, GitHub with a board or without, and
+Forgejo. The Wrapper owns that label as it owns a state label. It derives
+the labels from the Close Reasons the Tracker Schema already declares,
+sets one on a close, and removes it on a reopen. An agent passes the
+Tracker Schema's name for the reason and never a label name, and nothing
+is added to the Issue Label Schema or to the JSON block for it. A GitHub
+board holds no Close Reason: its `Status` options are exactly the Issue
+States, with the one `Closed` and no option per reason.
+
+Where a platform has a close reason of its own, the Wrapper fills it in
+beside the label. On GitHub it sets GitHub's close reason to the nearest
+match, since GitHub has three values and none for `superseded`. On Beads
+the reason file still goes into Beads' free-text close reason, which is
+all Beads has, and the label adds the structured Close Reason.
+
+No Wrapper does this yet. Building it is scoped with each Wrapper's issue
+Verbs: `agent-tooling-fyxo.1` for ghw, `agent-tooling-u9n.25` for fjw, and
+`agent-tooling-84n3.1` (scope the bdw rebuild) for bdw. Today a close
+carries its Close Reason only in the prose of its reason on Beads and
+Forgejo, and only in its comment on GitHub, where ghw records every close
+as completed; the Known gaps in [index.md](index.md) say so.
 
 ### Provenance
 
@@ -473,10 +526,9 @@ read on demand: `beads.md`, `github.md`, and `forgejo.md`.
   default whole and records its provenance
   ([ADR 0020](../../adr/0020-every-repo-carries-its-own-copy-of-the-tracker-schema.md)),
   then tailors the copy to the platform, as the platform file says: the
-  owner designates what the default leaves open, the kinds and priority
-  levels become the tracker's own where it has built-in ones, and the Area
-  Labels are filled in. Trimming the lines for other platforms is
-  optional. The default's kinds and
+  kinds and priority levels become the tracker's own where it has built-in
+  ones, and the Area Labels are filled in. Trimming the lines for other
+  platforms is optional. The default's kinds and
   priorities are proposals, not mandates. Rejected: per-platform variants
   of the default (each would drift from the others, and the default is
   written to read true on any platform).

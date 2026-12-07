@@ -77,3 +77,7 @@ canonical set shows in review as rows added or removed.
   the two writes that record an open Issue State, though the Tracker Schema
   says that on Beads an open state is written nowhere
   (`agent-tooling-u9n.24`).
+- `bdw close` does not record the Close Reason in the label the Tracker
+  Schema gives it, and `bdw reopen` removes none: a close carries its
+  Close Reason only in the text of its reason (`agent-tooling-84n3.1`,
+  scope the bdw rebuild).

@@ -93,7 +93,9 @@ label names, board numbers, or field options:
   see at write time; `ghw-board-set --project <number>` overrides explicitly.
 - `priority_regime` — `"board-field"` (priority lives on the board; don't
   create or apply priority labels), `"p-labels"` (priority is an issue
-  label, and there is no status beyond open/closed), or `"unknown"` (boards
+  label, and an open Issue State is one label that ghw sets itself; no
+  Verb does yet, so today there is no status beyond open/closed), or
+  `"unknown"` (boards
   exist but none resolved as canonical, or the canonical board has no
   single-select `Priority` field). On `"unknown"`, don't guess a regime:
   fix the board with `ghw-board-sync` (see `github.md` in the

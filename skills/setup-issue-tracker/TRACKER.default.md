@@ -218,12 +218,14 @@ block you add to this file outside the markers.
   `labels` lists the labels that belong to no axis, with the same keys; a
   repo's own labels that take no prefix go there. An unknown label is a
   mistake to fix, not a new label. Where the tracker has no field for an
-  Issue's kind, priority, or state, a label named for it carries it; that
-  label is declared by the kind, priority, or state it names, takes its
-  colour, and is not an unknown label. The labels on the area axis are the
-  repo's own, since the parts of a project are that project's, and the
-  repo owner fills them in. While the axis lists none, no Issue's labels
-  can conform, so no Issue can be in a state later than Needs Triage.
+  Issue's kind, priority, open state, or Close Reason, its Wrapper carries
+  each in a label of its own, which it derives from what this file
+  declares and sets only through the Verb for that value. Such a label is
+  not an unknown label, and it is never attached or removed by name. The
+  labels on the area axis are the repo's own, since the parts of a project
+  are that project's, and the repo owner fills them in. While the axis
+  lists none, no Issue's labels can conform, so no Issue can be in a state
+  later than Needs Triage.
 - `issue_states`: the Issue States, listed in the order an Issue normally
   moves through them, which is the order of the Issue State Diagram below:
   "earlier" and "later" there mean earlier and later in this list. Each
@@ -458,6 +460,26 @@ line for this repo's Issue Tracker applies:
   judge it from the Issue itself, and write it nowhere, a label included.
 - GitHub with a project board: the board's status field.
 - A forge with no status mechanism beyond open and closed (Forgejo, and
-  GitHub without a project board): not designated in the shipped default.
-  A repo on such a forge designates its own place here, as a customization;
-  a label axis for status is one workable choice.
+  GitHub without a project board): for an open state, one label on the
+  Issue, which the forge's Wrapper owns. That an Issue is Closed is the
+  forge's own closed, and no label says it. The Wrapper creates the
+  labels from the open states declared above, sets one at filing, swaps
+  it on a move, and refuses a second one on an Issue. Name a state to the
+  Wrapper as this file names it, never as a label: the labels are the
+  Wrapper's own, so the Issue Label Schema does not list them. The place
+  is not the repo's to choose; it follows from the forge and whether a
+  board is linked. Until the Wrapper does this, nothing records which
+  open state an Issue is in: judge it from the Issue itself.
+
+### Where a Close Reason is recorded
+
+A Close Reason is recorded once, in a label of its own, apart from the
+Issue State, on every Issue Tracker. The tracker's Wrapper owns that label:
+it creates the labels from the Close Reasons declared above, sets one at a
+close, and removes it at a reopen. Name a Close Reason to the Wrapper as
+this file names it, never as a label; the Issue Label Schema does not list
+these labels either. Where the tracker has a close reason of its own, the
+Wrapper fills that in as well: on GitHub the nearest of GitHub's own
+reasons, and on Beads the text of the reason given. Until the Wrapper does
+this, a close carries its Close Reason only in the words of its reason or
+its comment.
