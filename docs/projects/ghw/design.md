@@ -231,11 +231,14 @@ resolution) before the write itself.
   `ghw-orient` can resolve
   several boards from a `TRIAGE.md` in the working directory; the sync does
   not, so which directory it runs from never decides a deletion. A label
-  named for an Issue State is declared by that state, as the schema's text
-  says, so it is never a deletion candidate; the sync does not create one,
-  because where a forge with no board records an Issue's state is still
-  open (`agent-tooling-vb2v`). GitHub refuses a label description over 100
-  characters, so the sync cuts a longer meaning at a word boundary and ends
+  named for an Issue State is treated as declared by that state, so it is
+  never a deletion candidate, and the sync does not create one. In a repo with no linked board an open Issue State is recorded as
+  one label that ghw owns
+  ([use-issues design](../use-issues/design.md#where-an-issue-state-is-recorded)),
+  and no Verb creates, sets, or reads that label yet
+  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs). GitHub refuses a
+  label description over 100 characters, so the sync cuts a longer meaning
+  at a word boundary and ends
   it in `...`, the same way on every run. A declared name `gh` cannot pass
   whole (a comma, or a leading `-`) is neither created nor deleted, with a
   warning, and a live label with such a name that the schema does not

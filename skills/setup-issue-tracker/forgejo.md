@@ -21,9 +21,14 @@ which access it proposes and why.
 
 ## Where state and priority are recorded
 
-Forgejo has no status field beyond open and closed, and the shipped
-default does not designate where the Issue State is recorded on such a
-forge. The owner designates it in the repo's `TRACKER.md`, as a
-customization (a label axis for status is the default's suggestion). Kind
-and priority are labels named for them, as the Tracker Schema says; with no
-label Verb yet, the owner creates the labels by hand.
+Forgejo has no status field beyond open and closed, so an open Issue State
+is recorded as one label on the Issue, as the Tracker Schema says. That
+label is fjw's: it creates the state labels from what the copy already
+declares and sets them itself, so the owner designates nothing for it in
+the copy and nobody creates a state label by hand. fjw does not do this
+yet, and until it does a Forgejo repo records no state beyond open and
+closed: say so in the plan. The label that records a Close Reason is fjw's
+in the same way and not built yet either. Kind and priority are carried
+by labels too, as the Tracker Schema says; until fjw has the Verbs that
+create and set them, the owner creates those labels by hand, each named
+for its kind or priority.

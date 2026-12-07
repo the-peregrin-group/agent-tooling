@@ -164,7 +164,8 @@ bd's own statuses, which `bdw statuses` lists.
   moves are the ones a claim, a release, a close, and a reopen make.
 - Waiting on a person: a gate and the `human` label; `use-bd` has the steps.
 - Release: `bdw unclaim <id>`.
-- Close: `bdw close <id> --reason-file=<path>`.
+- Close: `bdw close <id> --reason-file=<path>`. Today the reason file is
+  all that carries the Close Reason.
 - Reopen: the reason in a note (`bdw note <id> --file=<path>`), then
   `bdw reopen <id>`. bd has no file form for a reopen reason.
 
@@ -174,7 +175,9 @@ board's Status field, which `ghw-orient <owner/repo>` reports, and which
 `ghw-board-sync` makes the repo's Issue States. Until the repo has a Tracker
 Schema, make only the moves your own work causes (claimed, released,
 finished) and leave every other move to a triage pass. A repo with no board
-has no state beyond open and closed.
+records an open state in one label, which is `ghw`'s to set and never yours.
+No Verb sets it yet, so today such a repo has no state beyond open and
+closed.
 
 - Ready work: there is no queue mechanism on a forge, only the query:
   `gh issue list --repo <owner/repo> --state open`. To read an issue and
@@ -190,9 +193,10 @@ has no state beyond open and closed.
 - Waiting on a person: add the `human` label where the repo's labels have
   it (`ghw-issue-edit add-label`), and say who the Issue waits on in a
   comment.
-- Close: `ghw-issue-close`, whose comment file is the reason. Where the
-  repo has a board, then set its Status field to the closed option that
-  matches the Close Reason (`ghw-board-set`).
+- Close: `ghw-issue-close`, whose comment file is the reason. Today that
+  comment is all that carries the Close Reason. Where the repo has a
+  board, then set its Status field to the diagram's closed state, `Closed`
+  on the default (`ghw-board-set`).
 - Reopen: `ghw` has no Verb for it yet.
 
 **Forgejo issues.** `fjw` has no issue Verbs yet.

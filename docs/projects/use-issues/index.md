@@ -73,9 +73,23 @@ are an epic of their own, `agent-tooling-2340`.
 - This repo's `TRACKER.md` declares no `meta` kind, because it is not a
   registered Beads type, and some imported Issues still carry GitHub type
   labels the schema does not declare (`agent-tooling-aio.7`).
-- The default leaves open where an Issue State is recorded on a forge with
-  no status mechanism (`agent-tooling-vb2v`), and Beads statuses do not
-  hold the default's states today (`agent-tooling-c86`).
+- On a forge with no board, no Wrapper creates, sets, or reads the label
+  that [records an open Issue State](design.md#where-an-issue-state-is-recorded),
+  so such a repo records no state beyond open and closed
+  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs; `agent-tooling-u9n.25`,
+  scope fjw's).
+- No Wrapper records a Close Reason in
+  [its own label](design.md#where-a-close-reason-is-recorded): on Beads
+  and Forgejo a close carries it only in the prose of its reason, and on
+  GitHub only in its comment (`agent-tooling-84n3.1`, scope the bdw
+  rebuild; `agent-tooling-fyxo.1`; `agent-tooling-u9n.25`).
+- The Tracker Schema says a label that carries a kind, a priority, an open
+  state, or a Close Reason is the Wrapper's own, set only through the Verb
+  for that value. ghw still takes Kind Labels, priority labels, and labels
+  named for an Issue State by name, as `create-issue`, `work-issue`, and
+  `use-github` teach it today (`agent-tooling-fyxo.1`).
+- Beads statuses do not hold the default's states today
+  (`agent-tooling-c86`).
 - The `triage-issues` Skill is generic, but its GitHub scripts still read
   the `TRIAGE.md` profile and work to the eight `Status` options boards
   carried before the board followed the Tracker Schema, so they do not

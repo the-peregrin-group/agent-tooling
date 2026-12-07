@@ -29,9 +29,13 @@ register nothing.
 Ask the owner whether to link a project board. With a board, the Issue
 Priority and the Issue State are board fields (`Priority` and `Status`).
 Without one, priority is a label, one Issue Priority per Issue, and the
-default leaves open where the state is recorded: the owner designates it
-in the copy (a label axis for status is the default's suggestion), and the
-plan creates whatever labels that takes.
+open Issue State is one label too, as the Tracker Schema says. That label
+is ghw's: it creates the state labels from what the copy already declares
+and sets them itself, so the owner designates nothing for it in the copy
+and the plan creates no state labels. ghw does not do this yet, and until
+it does a repo with no board records no state beyond open and closed: say
+so in the plan. The label that records a Close Reason, with a board or
+without, is ghw's in the same way and not built yet either.
 
 The board follows the Tracker Schema on the default branch: its `Status`
 options are exactly the copy's Issue States and its `Priority` options

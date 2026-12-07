@@ -63,12 +63,10 @@ approves the whole of it at once.
   marked dirty or cannot be found, stop and say so rather than record a
   revision nobody can diff against.
 - Tailor the copy to the platform, as its platform file says: where the
-  default leaves something for the repo to designate, have the owner
-  designate it; where the tracker has built-in kinds or priority levels,
-  the copy's become the tracker's own; fill in the Area Labels with the
-  parts of this project, enough to label meaningfully and few enough to
-  apply consistently. Lines meant for other platforms may be trimmed or
-  left.
+  tracker has built-in kinds or priority levels, the copy's become the
+  tracker's own; fill in the Area Labels with the parts of this project,
+  enough to label meaningfully and few enough to apply consistently. Lines
+  meant for other platforms may be trimmed or left.
 - The default's kinds, priority levels, and colours are proposals, not
   mandates. A kind, priority, or label the copy adds takes a colour too. The
   owner keeps, changes, or replaces them, unless the platform materially

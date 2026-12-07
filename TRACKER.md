@@ -257,12 +257,14 @@ block you add to this file outside the markers.
   `labels` lists the labels that belong to no axis, with the same keys; a
   repo's own labels that take no prefix go there. An unknown label is a
   mistake to fix, not a new label. Where the tracker has no field for an
-  Issue's kind, priority, or state, a label named for it carries it; that
-  label is declared by the kind, priority, or state it names, takes its
-  colour, and is not an unknown label. The labels on the area axis are the
-  repo's own, since the parts of a project are that project's, and the
-  repo owner fills them in. While the axis lists none, no Issue's labels
-  can conform, so no Issue can be in a state later than Needs Triage.
+  Issue's kind, priority, open state, or Close Reason, its Wrapper carries
+  each in a label of its own, which it derives from what this file
+  declares and sets only through the Verb for that value. Such a label is
+  not an unknown label, and it is never attached or removed by name. The
+  labels on the area axis are the repo's own, since the parts of a project
+  are that project's, and the repo owner fills them in. While the axis
+  lists none, no Issue's labels can conform, so no Issue can be in a state
+  later than Needs Triage.
 - `issue_states`: the Issue States, listed in the order an Issue normally
   moves through them, which is the order of the Issue State Diagram below:
   "earlier" and "later" there mean earlier and later in this list. Each
@@ -507,3 +509,8 @@ Read it from the Issue itself, judged against the meanings and conditions
 above, and do not record it anywhere else, a label included. This lasts
 until Beads can hold these states (`agent-tooling-c86`, status-gated Issue
 lifecycle on Beads). This repo uses no other Beads status.
+
+A Close Reason is recorded apart from the Issue State, in a label of its
+own that `bdw` sets on a close and removes on a reopen. `bdw` does not do
+that yet (`agent-tooling-84n3.1`, scope the bdw rebuild), so today a close
+carries its Close Reason only in the text of its reason.
