@@ -196,6 +196,11 @@ alone.
   another", so a triage run allowed the twins may rewrite work in flight.
   Delete, merge, reopen, link, and parent have no check while close does,
   and the skills ask that a reopen need more authority than a close.
+  Decided the same day and written into the design: a filer yields to
+  another Actor's claim; `issue release` gives up only the caller's own
+  claim; a twin refuses an Issue another Actor has claimed, with
+  `issue any release` the one way through; and the check and a twin
+  extend to the link, parent, merge, reopen, and delete Verbs.
 - **Waiting on a person** (Beads and GitHub checks, skill walk). The only
   way to set the mark releases a claim, and the twin does not say whose.
   The agent that asked gave up its claim and so cannot clear its own

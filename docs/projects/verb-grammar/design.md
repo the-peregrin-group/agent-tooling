@@ -215,26 +215,39 @@ under [Compound Verbs](#compound-verbs).
 ### `issue any`: acting on someone else's Issue
 
 A Verb that changes an Issue acts only on an Issue that is the caller's:
-one the caller holds a claim on, or filed. The `issue any` Verb Group holds
-a twin of each such Verb that makes no such check, with the same arguments:
+one the caller holds the claim on, or one the caller filed that nobody
+else has claimed. The `issue any` Verb Group holds a twin of each such
+Verb, with the same arguments, for an Issue that is not the caller's:
 
-`issue any close`, `issue any edit title|body|kind|priority`,
-`issue any label add|remove`, `issue any move`,
-`issue any human-input request|clear`, `issue any release`,
-`issue any duplicate`, `issue any supersede`, and
-`issue any comment edit|delete` (where the default acts on the caller's own
-comment).
+`issue any close`, `issue any reopen`, `issue any delete`,
+`issue any edit title|body|kind|priority`, `issue any label add|remove`,
+`issue any link add|remove`, `issue any parent set|clear|create`,
+`issue any move`, `issue any human-input request|clear`,
+`issue any duplicate`, `issue any supersede`, `issue any merge`,
+`issue any release`, and `issue any comment edit|delete`.
 
-Removing someone else's forgotten claim is `issue any release`. Taking over
-a claim is that, then `issue claim`.
+- **A twin refuses an Issue that another Actor has claimed.** It reaches
+  the Issues nobody is working, and no further. The one exception is
+  `issue any release`, which exists to remove another Actor's claim, a
+  forgotten one say. Taking over a claim is that, then `issue claim`.
+- **`issue release` gives up only the caller's own claim.** Having filed
+  the Issue is not enough.
+- **A Verb that names several Issues checks each one whose situation
+  changes:** the Issue a link is added to or removed from (the first
+  named), the child that `issue parent set` or `clear` moves, each Issue
+  that `issue parent create` puts under the new parent, and every Issue
+  that `issue merge` touches.
+- **The comment twins are about whose comment it is.** `issue comment
+  edit` and `delete` act on a comment the caller wrote, and their twins
+  on anyone's.
 
-No check and no twin: the reads, `issue create`, `issue comment add`,
-`issue claim`, the link and parent Verbs, `issue merge`, `issue reopen`,
-and `issue delete`.
+No check and no twin: the reads, `issue create`, `issue comment add`, and
+`issue claim`.
 
-The split lets a project allow the default Verb outright and put the twin
-behind a prompt, or allow it only to a triage run, with one rule on
-`issue any` covering every twin.
+The split gives a project three grades. It can allow the default Verbs
+outright; allow `issue any` to a triage run, which then cannot touch work
+in progress; and put `issue any release`, the one way into an Issue that
+someone holds, behind a prompt. One rule on `issue any` covers every twin.
 
 The Wrapper works out whose Issue it is from the caller's Actor ID, which
 it derives from the session's environment and is never told. On a forge it
@@ -470,5 +483,13 @@ agreed in this document first.
   comments, outside this grammar.
 - **Inline free text, even for a search query.** A file form would be
   needed beside it anyway.
+- **Twins that make no check at all.** Allowing `issue any` to a triage
+  run would then allow it to close or rewrite work someone holds.
+- **No check on the link, parent, merge, reopen, and delete Verbs.** The
+  Verbs that hide, move, or destroy an Issue would be the only ones
+  without the guard that a close has.
+- **Counting the filer as the owner while another Actor holds the claim.**
+  A session that files Issues for others to work could then close or
+  rewrite them under the worker.
 - **A check on whose Issue it is as a security boundary.** The Actor ID
   cannot bear that weight; the check is kept as a guard against mistakes.
