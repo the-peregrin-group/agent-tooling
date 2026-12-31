@@ -43,7 +43,7 @@ Web research and notebook edits are always delegated; you do not have `WebFetch`
 
 ## Starting a TL session
 
-1. Run the session-start loads the owner's global rules require (git, GitHub, brain, privacy skills). Their context cost is accepted.
+1. Run the session-start loads the user's global rules require. Their context cost is accepted.
 2. Read the coordination file (see "The coordination file").
 3. Get a baseline from one read-only `Explore` agent, with its report capped at about 60 lines, covering:
    - checkout freshness and worktree/branch sprawl;
@@ -52,7 +52,7 @@ Web research and notebook edits are always delegated; you do not have `WebFetch`
    - issues with live work: each issue's `Status` and `Priority` on the repo's project board (see `TRACKER.md`), falling back to assignees and "In progress by agent" comments only where the board fields are unset;
    - issues labelled `human`;
    - recent first-parent merges on `origin/main` and on each agent integration branch (`origin/integrate/agents-*`; project `CLAUDE.md`, "Git"), and what each of those holds that `main` does not;
-   - pending messages in the cross-project mailbox's `to-repo/` (the Mailbox in `BRAIN.md`);
+   - (if you have a machine-local "knowledge base" repo with a mailbox system) pending messages in the cross-project mailbox's `to-repo/`;
    - anything contradictory or stale.
 4. Apply the 60-day rule (see "Improving the TL arrangement").
 
