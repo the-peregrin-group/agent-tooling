@@ -83,7 +83,7 @@ After either, before anything else:
 - **A cross-project question from another project's agent:** start a dedicated point-of-contact session for it, one per question, so you do not carry the back-and-forth in your own context. A request for work is not a question: see "Receiving a handoff".
 - **Landing a change:** follow the project's conventions for making and landing changes. By default an agent opens a non-draft pull request against the default branch for the user to merge, and you merge nothing. An agent integration branch exists only where the user has asked for one: it is not yours to choose. While you are running, you are the agent that merges into it: you decide when a pull request is ready and merge it at your judgement. For a pull request into an integration branch, a session or sub-agent sends you one "ready" line and does not merge its own; its brief or kickoff prompt says so and names the integration branch. A "ready" line is a claim: check the pull request itself against the project's conditions before you merge, and send one that no longer meets them back to its author.
 - **The default branch:** advances only by a pull request, merged by the user or, on the user's say-so in an attended session, by the agent that opened it. You keep the list of decisions taken on a stated assumption that the description of the pull request bringing them to the default branch must carry (see "The coordination file").
-- **Issues:** if the project has an issue tracker, follow `/know-issues` and the skills for its tracker platform, and have every agent you brief do the same. Whenever you have an issue filed, have its Issue Kind, Issue Priority, and Issue State set at filing. Where the project has no issue tracker, "issue" in this prompt means whatever the project uses to track a unit of work, and the rules that name the tracker's own fields do not apply.
+- **Issues:** if the project has an issue tracker, follow `/know-issues` and the skills for its tracker platform, and have every agent you brief do the same. Where the project has no issue tracker, "issue" in this prompt means whatever the project uses to track a unit of work, and the rules that name the tracker's own fields do not apply.
 
 ## Starting independent sessions
 
@@ -108,10 +108,7 @@ claude --bg --name <session-name> "<kickoff prompt>"
 
 - **POC sessions:** A point-of-contact session writes neither snippets nor a log, so it is only stopped.
 - **Other sessions:** have the session do the following before it is retired:
-  - If the project has an issue tracker, bring it up to date with the session's work in accordance with `/know-issues`, including as needed:
-    - Filing new issues for new work or bugs discovered
-    - Moving issues to the appropriate status or closing completed issues
-    - Releasing claims on issues
+  - If the project has an issue tracker, land the plane as `/work-issue` says: close or release every issue it holds, and file what it found along the way.
   - Persist relevant state in the repo's documentation, per project conventions. This includes updating stale references, trimming obsolete data, etc. Repo documentation should always be current.
   - /update-snippet, if that skill is listed
   - /save-log, if that skill is listed (its own only, not its sub-agents' logs)
