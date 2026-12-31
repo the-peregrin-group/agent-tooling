@@ -212,7 +212,10 @@ alone.
   the session that takes the work up again claims the Issue, then clears
   the mark.
 - **A closed-set value with a space in it** (skill walk). `Needs Triage`
-  has three shell spellings, so no one prefix rule pins it.
+  has three shell spellings, so no one prefix rule pins it. Decided the
+  same day and written into the design: a command names a value by its
+  token, the name in lowercase with spaces turned into hyphens
+  (`needs-triage`), and a Wrapper accepts nothing else.
 - **The claim and the move** (GitHub check, skill walk). The default Issue
   State Diagram says a claim moves a Leaf Issue; the grammar's claim names
   no state, so a pick-up is two calls. A release must restate a state the
@@ -408,7 +411,7 @@ Verb's name and so can be pinned; on bdw there is nothing to pin.
 - **A routine write pinned to one closed-set value.**
   `Bash(ghw issue close the-org/the-repo agent done *)` grants closing
   with the Close Reason `done` and no other, because the closed-set
-  argument comes before the Issue. A second rule can put `not-planned`
+  argument comes before the Issue. A second rule can put `rejected`
   under `ask`.
 - **A higher-tier write.** `Bash(ghw issue any *)` under `ask` covers
   every Verb that acts on an Issue that is not the caller's, in one rule,
@@ -427,7 +430,8 @@ a prefix does more than the prefix promises
 nothing in a command does more than the words before it promise). The
 checks found one caveat: a closed-set value with a space in it has more
 than one shell spelling, so pinning one needs a single spelling per value,
-which was put to the maintainer (see
+which was put to the maintainer and decided the same day: a value is
+named by one token (see
 [Findings](#put-to-the-maintainer-as-decisions)).
 
 ## What was not verified

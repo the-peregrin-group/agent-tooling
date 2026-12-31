@@ -187,8 +187,8 @@ What each write carries:
   every Verb that changes what an Issue sits under. `create` files a new
   parent and puts the named Issues under it in one call, and takes the
   flags `issue create` takes.
-- **`issue move`** takes the state's name as the Tracker Schema declares
-  it, never a label or a board option, with a note that says why.
+- **`issue move`** takes the state's token, never a label or a board
+  option, with a note that says why.
 - **`issue close`** takes the Close Reason and a file with the reason in
   words. It refuses the duplicate and superseded Close Reasons and points
   to `issue duplicate` and `issue supersede`, so no Issue is closed as a
@@ -314,12 +314,22 @@ description, a comment, a reason, or a query inline. A harness can refuse
 inline text for reasons that have nothing to do with the Wrapper, and a
 deny rule can match a word inside it.
 
-**Closed-set values are the Tracker Schema's words.** An agent names an
-Issue State, Issue Kind, Issue Priority, or Close Reason as the repo's
-Tracker Schema declares it. A `<state>` argument names an open Issue
-State: the only way to the closed state is a Verb that closes, which also
-ends the caller's claim. The Wrapper translates to whatever the platform
-holds: a field, a board option, or a Stand-in Label
+**Closed-set values are the Tracker Schema's words, as tokens.** An agent
+names an Issue State, Issue Kind, Issue Priority, Close Reason, or label
+by the token of the name the repo's Tracker Schema declares: the name in
+lowercase, with each run of spaces turned into one hyphen. `In review` is
+`in-review`, `Needs Eng Design` is `needs-eng-design`, and `P1` is `p1`.
+A Wrapper accepts the token and nothing else, and its refusal names the
+token. So each value has exactly one spelling in a command, and a
+Permission rule can pin it; a name with a space in it has three, one for
+each way a shell can quote it, and a Wrapper cannot tell them apart.
+`orient` and help list each value's token beside its name. Two names
+with one token are a problem in the Tracker Schema.
+
+A `<state>` argument names an open Issue State: the only way to the
+closed state is a Verb that closes, which also ends the caller's claim.
+The Wrapper translates a token to whatever the platform holds: a field,
+a board option, or a Stand-in Label
 ([use-issues design](../use-issues/design.md#where-an-issue-state-is-recorded)).
 
 **No flag comes before the Verb.** `ghw --json issue list` is a usage
@@ -453,7 +463,8 @@ obvious:
 
 One shared table of Verbs lives in code, with a test that every Wrapper
 implements each row or omits it with a reason. A new Verb is a new row,
-agreed in this document first.
+agreed in this document first. One shared function turns a Tracker Schema
+name into its token.
 
 ## Alternatives ruled out
 
@@ -493,6 +504,10 @@ agreed in this document first.
 - **Counting the filer as the owner while another Actor holds the claim.**
   A session that files Issues for others to work could then close or
   rewrite them under the worker.
+- **Closed-set values spelled as the Tracker Schema's names.** A name
+  with a space must be quoted, a shell has three ways to quote it, and a
+  prefix rule matches one. Forbidding spaces in the schema instead would
+  take the readable names off the board people look at.
 - **A Beads gate behind the waiting mark.** A gate also blocks closing the
   Issue and is the person's to resolve, so `issue close` and
   `issue human-input clear` would behave differently on Beads. Ready work
