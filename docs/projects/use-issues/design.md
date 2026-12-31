@@ -331,7 +331,8 @@ every platform and leaves nothing for a repo to designate
 status mechanism). On Beads it is the Issue's status, and on GitHub with a
 linked project board the board's `Status` field. On a forge with no board,
 which is Forgejo always and GitHub when the repo has no linked board, it is
-one label on an exclusive axis whose values are the open Issue States only.
+one Stand-in Label on an exclusive axis whose values are the open Issue
+States only.
 That an Issue is Closed is the forge's own closed, and the label carries no
 closed value.
 
@@ -356,8 +357,8 @@ gap in [index.md](index.md).
 
 ### Where a Close Reason is recorded
 
-A Close Reason is recorded in a label of its own, apart from the Issue
-State, on every platform: Beads, GitHub with a board or without, and
+A Close Reason is recorded in a Stand-in Label of its own, apart from the
+Issue State, on every platform: Beads, GitHub with a board or without, and
 Forgejo. The Wrapper owns that label as it owns a state label. It derives
 the labels from the Close Reasons the Tracker Schema already declares,
 sets one on a close, and removes it on a reopen. An agent passes the

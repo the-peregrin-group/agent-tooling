@@ -323,10 +323,16 @@ allowed Issue Labels, their meanings, and the axes they classify along.
 concerns (e.g., `area:skills`).
 - _Invariants_: every Issue carries at least one
 
-**Kind Label**: The Issue Label that carries an Issue's Issue Kind on a
-tracker that has no native field for kind.
-- _Invariants_: exists only where the tracker has no kind field; never used
-  beside one
+**Stand-in Label**: A label that stands in for a field the tracker does not
+have. It records one value the Tracker Schema requires of an Issue: its
+Issue Kind, its Issue Priority, its open Issue State, or its Close Reason.
+- _Invariants_: exists only where the tracker has no field for the value;
+  never used beside one; derived from what the Tracker Schema declares for
+  that value, not from the Issue Label Schema; attached and removed only
+  through the Verb for that value, never by name
+- _Avoid_: system label, managed label
+
+**Kind Label**: The Stand-in Label that records an Issue's Issue Kind.
 
 **Issue State Diagram**: The part of the Tracker Schema that declares the
 Issue States, their order, the Entry State, the Close Reasons, and the Issue
@@ -437,6 +443,9 @@ discarded as already captured or outdated.
   Schema, and Issue State Diagram of one repo.
 - An Issue has exactly one Issue Kind, one Issue Priority, one Issue State,
   and one or more Issue Labels, at least one of them an Area Label.
+- A Stand-in Label is not an Issue Label: an Issue Label classifies an
+  Issue along an axis the Issue Label Schema declares, and a Stand-in Label
+  records a value every Issue has. A Kind Label is a Stand-in Label.
 - An Issue State Diagram has one or more Issue States and, between any two,
   zero or more Issue Transitions.
 - An Issue State Diagram has exactly one Entry State and one or more Close

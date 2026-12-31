@@ -218,10 +218,10 @@ block you add to this file outside the markers.
   `labels` lists the labels that belong to no axis, with the same keys; a
   repo's own labels that take no prefix go there. An unknown label is a
   mistake to fix, not a new label. Where the tracker has no field for an
-  Issue's kind, priority, open state, or Close Reason, its Wrapper carries
-  each in a label of its own, which it derives from what this file
-  declares and sets only through the Verb for that value. Such a label is
-  not an unknown label, and it is never attached or removed by name. The
+  Issue's kind, priority, open state, or Close Reason, its Wrapper records
+  each in a Stand-in Label, which it derives from what this file declares
+  and sets only through the Verb for that value. A Stand-in Label is not
+  an unknown label, and it is never attached or removed by name. The
   labels on the area axis are the repo's own, since the parts of a project
   are that project's, and the repo owner fills them in. While the axis
   lists none, no Issue's labels can conform, so no Issue can be in a state
@@ -460,8 +460,8 @@ line for this repo's Issue Tracker applies:
   judge it from the Issue itself, and write it nowhere, a label included.
 - GitHub with a project board: the board's status field.
 - A forge with no status mechanism beyond open and closed (Forgejo, and
-  GitHub without a project board): for an open state, one label on the
-  Issue, which the forge's Wrapper owns. That an Issue is Closed is the
+  GitHub without a project board): for an open state, one Stand-in Label
+  on the Issue, which the forge's Wrapper owns. That an Issue is Closed is the
   forge's own closed, and no label says it. The Wrapper creates the
   labels from the open states declared above, sets one at filing, swaps
   it on a move, and refuses a second one on an Issue. Name a state to the
@@ -473,8 +473,9 @@ line for this repo's Issue Tracker applies:
 
 ### Where a Close Reason is recorded
 
-A Close Reason is recorded once, in a label of its own, apart from the
-Issue State, on every Issue Tracker. The tracker's Wrapper owns that label:
+A Close Reason is recorded once, in a Stand-in Label of its own, apart
+from the Issue State, on every Issue Tracker. The tracker's Wrapper owns
+that label:
 it creates the labels from the Close Reasons declared above, sets one at a
 close, and removes it at a reopen. Name a Close Reason to the Wrapper as
 this file names it, never as a label; the Issue Label Schema does not list
