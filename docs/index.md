@@ -60,7 +60,7 @@ projects, which lives under `docs/audits/`.
 
 - [tl](projects/tl/index.md): the tech lead, a long-lived main session
   that is one project's first point of contact and coordinates its
-  sub-agents and sessions.
+  sub-agents and sessions; its [design](projects/tl/design.md).
 
 ## Cross-cutting audits
 
