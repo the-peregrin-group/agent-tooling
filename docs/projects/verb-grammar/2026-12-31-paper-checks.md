@@ -219,7 +219,10 @@ alone.
 - **The claim and the move** (GitHub check, skill walk). The default Issue
   State Diagram says a claim moves a Leaf Issue; the grammar's claim names
   no state, so a pick-up is two calls. A release must restate a state the
-  caller may not know, and a stale value moves the Issue.
+  caller may not know, and a stale value moves the Issue. Decided the same
+  day and written into the design, to be tried: a claim names the Issue
+  State the Issue is worked in, as a release names the one it is left in.
+  The restated value, and the risk of a stale one, were accepted.
 
 ### Handed to the Wrapper scoping tasks
 

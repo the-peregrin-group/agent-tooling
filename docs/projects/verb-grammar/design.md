@@ -116,7 +116,7 @@ argument is a path in a staging directory.
 | `issue comment add` | `issue comment add <where> <issue> <comment-file>` | add |
 | `issue comment edit` | `issue comment edit <where> <issue> <comment> <comment-file>` | change |
 | `issue comment delete` | `issue comment delete <where> <issue> <comment>` | destroy |
-| `issue claim` | `issue claim <where> <issue>` | change |
+| `issue claim` | `issue claim <where> <state> <issue>` | change |
 | `issue release` | `issue release <where> <state> <issue> <note-file>` | change |
 | `issue edit title` | `issue edit title <where> <issue> <title-file>` | change |
 | `issue edit body` | `issue edit body <where> <issue> <body-file>` | change |
@@ -158,8 +158,12 @@ What each write carries:
   (a claim, a release or move note, a close reason, a request for a
   person's input, a link), which would otherwise be a second way to undo
   that Verb.
-- **`issue claim`** makes it visible that the caller is working the Issue.
-  It takes no Issue State, because a claim happens at any stage.
+- **`issue claim`** makes it visible that the caller is working the Issue,
+  and names the Issue State the Issue is worked in. Picking up a Leaf
+  Issue to build it is a claim into the state that means work is under
+  way. A claim happens at any stage, so one that moves nothing, a Branch
+  Issue pass say, names the current state. A claim and a release are the
+  two ends of holding an Issue, and each says where the Issue sits.
 - **`issue release`** gives the claim up and names the Issue State the
   Issue is left in, with a note that says why the work stopped or what it
   waits on. Where the work stands is the description's pick-up note, which
@@ -425,7 +429,7 @@ guarantees on its platform; the differences that matter are here.
 
 | Verb | bdw (Beads) | ghw (GitHub) | fjw (Forgejo) |
 |---|---|---|---|
-| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
+| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is not recorded until Beads records open Issue States | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
 | `issue release` | clears the claim, which returns Beads' status to open; the state named is written in the note only, until Beads records open Issue States | removes the claim and moves the Issue | as ghw |
 | `issue move` | omitted until Beads records open Issue States, which the Tracker Schema does not yet have it do (`agent-tooling-c86`, status-gated Issue lifecycle on Beads) | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
 | `issue comment edit`, `delete` | omitted: comments are add-only | present | present; a comment's ID is unique across the repo |
@@ -449,9 +453,9 @@ obvious:
 - **`issue parent create`.** Its last word reads as an addition, though
   the Verb changes what existing Issues sit under. It passes because
   `issue parent` already says that parentage changes.
-- **`issue release`.** It also moves the Issue to the state named. It
-  passes because the state is a required positional, so the move is
-  visible in the call and a rule can pin it.
+- **`issue claim` and `issue release`.** Each also moves the Issue to the
+  state named. They pass because the state is a required positional, so
+  the move is visible in the call and a rule can pin it.
 - **`issue human-input request`.** It also releases the caller's claim. It
   passes because giving up one's own claim is no riskier than the mark.
 - **`issue duplicate` and `issue supersede`.** Each closes an Issue. They
@@ -504,6 +508,12 @@ name into its token.
 - **Counting the filer as the owner while another Actor holds the claim.**
   A session that files Issues for others to work could then close or
   rewrite them under the worker.
+- **A claim that names no Issue State.** The everyday pick-up would be
+  two calls, a claim and then a move with a note of its own, and an Issue
+  whose second call was forgotten would read as not yet started. Naming
+  the state costs a restated value when the claim moves nothing. This
+  was chosen to be tried, and is to be looked at again once a Wrapper is
+  in use.
 - **Closed-set values spelled as the Tracker Schema's names.** A name
   with a space must be quoted, a shell has three ways to quote it, and a
   prefix rule matches one. Forbidding spaces in the schema instead would
