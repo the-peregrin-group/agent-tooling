@@ -29,10 +29,11 @@ and need not mirror the raw tool's operations one to one: each is shaped by
 the journey the Wrapper supports and the restrictions it imposes (e.g., gitw's
 integrate runs several git operations while allowing few git capabilities
 during integration).
-- _Invariants_: when a Verb applies in situations a project may grant
-  separately, each situation is a different invocation, so that a Permission
-  rule can match it; the token that names the situation comes before every
-  argument that varies
+- _Invariants_: named by its Wrapper Keywords and nothing else; operations a
+  project may grant separately are different Verbs, or one Verb with a
+  required Wrapper Argument that names the case and comes before every
+  argument that varies, so that a Permission rule can match each; nothing
+  after a Verb's name does more than the name promises
 - _Avoid_: command, subcommand
 
 **Wrapper Keyword**: A fixed literal in an invocation of a Wrapper that
