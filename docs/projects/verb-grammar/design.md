@@ -202,8 +202,11 @@ What each write carries:
 - **`issue reopen`** names the Issue State the Issue returns to, since a
   closed Issue holds no open state, and carries its reason.
 - **`issue human-input request`** marks the Issue as waiting on a person,
-  records who and why from the note, and releases the claim. `clear`
-  removes the mark.
+  records who and why from the note, and releases the caller's claim if
+  the caller holds one. It never releases another Actor's claim. The mark
+  is a label on every platform, and ready work leaves a marked Issue out.
+  `clear` removes the mark: the session that takes the work up again
+  claims the Issue, then clears it.
 - **`issue delete`** removes the Issue and its record. The skills close an
   Issue instead; the Verb exists so that a project can grant it case by
   case.
@@ -338,7 +341,7 @@ context. The simple Verbs stay beside the compound ones.
 | `issue duplicate` | link the Issue to the canonical one; close it with the duplicate Close Reason |
 | `issue supersede` | link the Issue to its successor; close it with the superseded Close Reason |
 | `issue merge` | rewrite the survivor's description from the file; close each other Issue, pointing to the survivor |
-| `issue human-input request` | mark the Issue; record who and why; release the claim |
+| `issue human-input request` | mark the Issue; record who and why; release the caller's claim, if it holds one |
 
 Every compound Verb names its steps in its help, is safe to run again after
 a partial failure, reports which steps landed, and is to be granted as its
@@ -419,7 +422,6 @@ guarantees on its platform; the differences that matter are here.
 | `issue parent` Verbs | Beads' parent and child | sub-issues | omitted: no sub-issues |
 | `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by`, and `relates-to` once GitHub's own link of that name is confirmed | `blocked-by` |
 | `issue duplicate`, `supersede` | Beads' own duplicate and supersede links, with the reason in the Issue's log, since Beads' commands take none | duplicate: GitHub's own duplicate link and close reason; supersede: a comment naming the successor, and GitHub's nearest close reason | a comment naming the other Issue |
-| `issue human-input` | the mark is a label and a gate that keeps the Issue out of ready work | the mark is a label | the mark is a label |
 | `issue search` | Beads' own query over titles and descriptions | GitHub's search, whose rate limit sets the cap on lines | Forgejo's search, which also covers comments |
 | `issue close` | the Close Reason's Stand-in Label, and the reason text in Beads' own close reason | the Stand-in Label, GitHub's nearest close reason, and `Closed` on a linked board | the Stand-in Label; refused while an open Issue blocks this one, as Forgejo itself refuses it, and so are `issue duplicate`, `supersede`, and `merge` |
 | `issue delete` | Beads' delete, which also rewrites the mentions of the Issue in the Issues linked to it | needs rights that an agent's Forge identity may not have | as ghw, and refuses an ID that names a pull request |
@@ -491,5 +493,9 @@ agreed in this document first.
 - **Counting the filer as the owner while another Actor holds the claim.**
   A session that files Issues for others to work could then close or
   rewrite them under the worker.
+- **A Beads gate behind the waiting mark.** A gate also blocks closing the
+  Issue and is the person's to resolve, so `issue close` and
+  `issue human-input clear` would behave differently on Beads. Ready work
+  leaves out a marked Issue instead, on every platform.
 - **A check on whose Issue it is as a security boundary.** The Actor ID
   cannot bear that weight; the check is kept as a guard against mistakes.

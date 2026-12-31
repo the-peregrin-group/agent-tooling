@@ -206,6 +206,11 @@ alone.
   The agent that asked gave up its claim and so cannot clear its own
   mark. On Beads the gate also blocks closing, and `skills/use-bd/SKILL.md`
   makes clearing it the person's act.
+  Decided the same day and written into the design: the Verb releases
+  only the caller's own claim; the mark is a label on every platform,
+  with no gate on Beads, and ready work leaves a marked Issue out; and
+  the session that takes the work up again claims the Issue, then clears
+  the mark.
 - **A closed-set value with a space in it** (skill walk). `Needs Triage`
   has three shell spellings, so no one prefix rule pins it.
 - **The claim and the move** (GitHub check, skill walk). The default Issue
