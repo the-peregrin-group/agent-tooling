@@ -56,6 +56,12 @@ projects, which lives under `docs/audits/`.
   individual, and the four Agent definitions for its lieutenant
   roles; its [design](projects/own-the-outcome/design.md).
 
+### Agent definitions
+
+- [tl](projects/tl/index.md): the tech lead, a long-lived main session
+  that is one project's first point of contact and coordinates its
+  sub-agents and sessions.
+
 ## Cross-cutting audits
 
 Dated audits that span several projects live under `audits/`; like every
