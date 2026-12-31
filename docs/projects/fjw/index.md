@@ -25,7 +25,7 @@ its own project ([installer](../installer/index.md)).
 | Close a PR with a mandatory comment, never posting it twice on a re-run | shipped | `fjw-pr-close` |
 | Comment on a PR within a pinned head-branch prefix, or any PR under a bare `/` | shipped | `fjw-pr-comment` |
 | Agent conventions for the Verbs | shipped | use-forgejo Skill |
-| Issue and label Verbs, with PR/issue index guard | proposed | `agent-tooling-1vr`; its scoping task `agent-tooling-u9n.25` writes the proposal |
+| Issue and label Verbs, with PR/issue index guard | proposed | `agent-tooling-1vr`; the Verbs' names and arguments are the shared [Verb grammar](../verb-grammar/design.md)'s, and its scoping task `agent-tooling-u9n.25` writes the proposal for what is fjw's own |
 
 ### Known gaps
 

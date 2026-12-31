@@ -28,8 +28,8 @@ tracked under `agent-tooling-u9n` (split the Issue
 Tracker skills into a generic layer and platform layers). The Wrapper work is
 three child epics of it, `agent-tooling-84n3` (bdw), `agent-tooling-fyxo`
 (ghw), and `agent-tooling-1vr` (fjw), which all build to the shared
-issue-Verb grammar that `agent-tooling-u9n.27` defines; the triage scripts
-are an epic of their own, `agent-tooling-2340`.
+[Verb grammar](../verb-grammar/index.md); the triage scripts are an epic
+of their own, `agent-tooling-2340`.
 
 ## Status
 
@@ -45,9 +45,9 @@ are an epic of their own, `agent-tooling-2340`.
 | `triage-issues` read against the Issue State Diagram | shipped | `skills/triage-issues/SKILL.md`; [design](design.md#triage-issues) |
 | `setup-issue-tracker`, generic, with each platform's setup steps read on demand | shipped | `skills/setup-issue-tracker/SKILL.md`; [design](design.md#setup-issue-tracker) |
 | Beads setup steps, each marked the agent's or the owner's: init and its cleanup, `PRIME.md`, Permission rules, pinning bd | shipped | `skills/setup-issue-tracker/beads.md` |
-| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; `agent-tooling-84n3` |
-| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; `agent-tooling-fyxo` |
-| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; `agent-tooling-1vr`, `agent-tooling-2340` |
+| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; [Verb grammar](../verb-grammar/design.md); `agent-tooling-84n3` |
+| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; [Verb grammar](../verb-grammar/design.md); `agent-tooling-fyxo` |
+| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; [Verb grammar](../verb-grammar/design.md); `agent-tooling-1vr`, `agent-tooling-2340` |
 | Stage-aware blocking | planned | [proposal](2026-11-13-proposal.md), R27; `agent-tooling-aas0` |
 | Source-taking forms of high-judgement Verbs | proposed | [proposal](2026-11-13-proposal.md), R46's note; `agent-tooling-zkox` |
 

@@ -18,13 +18,15 @@ any repo that uses Beads, whether or not that repo has Permission rules for
 it. Its lifecycle is independent of this repo's
 [Beads trial](../beads-trial/index.md), which is its first consumer.
 
-`bdw` also carries the Beads policy that Permission rules cannot express,
-in the lightest tier that suffices (see
-[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md), bdw
-carries Beads policy in tiers). Today that is tiers one and two only:
-pass-through with a few thin intercepts, and no Verbs of its own. Every
-argument check is an equality test on whole arguments, not parsing of
-bd's grammar.
+`bdw` also carries the Beads policy that Permission rules cannot express.
+Today it does so by passing bd's commands through with a few thin
+intercepts, and has no Verbs of its own; every argument check is an
+equality test on whole arguments, not parsing of bd's grammar. That shape
+is the tiers of
+[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md), which
+[ADR 0030](../../adr/0030-bdw-offers-only-its-own-verbs.md) (bdw offers
+only its own Verbs) supersedes: the rebuild replaces pass-through with
+Verbs on the shared [Verb grammar](../verb-grammar/index.md).
 
 What one call does:
 
@@ -282,6 +284,7 @@ its commits carry one identity.
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract) | shipped | `bdw` |
 | Coalesced background push to the Dolt remote after writes, restarted by any later call when owed, with the failure warning | shipped | `bdw`; `cli/lib/bdw_push.py`, `cli/lib/bdw_push_state.py` |
 | Fail-closed push-host allowlist in the Machine Config Directory, plus refusal of a Dolt remote on the code's own repository | shipped | `cli/lib/bdw_push.py`; [the push-host allowlist](#the-push-host-allowlist) |
+| Verbs on the shared grammar with per-Verb help, in place of pass-through | planned | [Verb grammar](../verb-grammar/design.md); `agent-tooling-84n3` (the bdw rebuild) |
 
 ### Known gaps
 

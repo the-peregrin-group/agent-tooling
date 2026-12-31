@@ -1,6 +1,6 @@
 ---
 date: 2026-11-03
-status: current
+status: amended
 ---
 
 # Issue Verbs share one top-level grammar across wrappers, adopted per wrapper
@@ -33,3 +33,7 @@ status: current
 
 **Description:** Make every Verb's full argument list the same on every platform.
 **Rejection rationale:** Forgejo has no sub-issues and GitHub has no gates; a grammar that pretends otherwise gives agents a spelling that lies, and agents follow spellings to the letter.
+
+## Amended by
+
+- [ADR-0029](0029-the-issue-verb-grammar-is-the-same-on-every-platform-unless-that-is-impossible.md): a Verb's arguments no longer follow its platform; the whole grammar is the same on every Wrapper unless the platform makes that impossible.

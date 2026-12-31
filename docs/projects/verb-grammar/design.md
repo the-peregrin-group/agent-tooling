@@ -1,0 +1,474 @@
+# The Verb grammar: design
+
+One grammar for the issue Verbs of every Wrapper. bdw (Beads), ghw (GitHub),
+and fjw (Forgejo) spell the same operation the same way, so a skill names a
+Verb once, a Permission rule is written once, and an agent that knows one
+Wrapper knows the others. What each Wrapper has built of it is in
+[index.md](index.md).
+
+The grammar covers four top-level words: `help`, `orient`, the `issue` Verb
+Group, and the `tracker` Verb Group. Pull request and git Verbs are outside
+it until their own work joins them.
+
+## An invocation
+
+Each Wrapper is one command. The words after it name the operation, and
+the values after those say what to act on:
+
+```
+ghw issue close the-org/the-repo agent done 42 /tmp/claude/reason_42.md
+└┬┘ └────┬────┘ └───────────────────────┬──────────────────────────────┘
+Wrapper  Wrapper Keywords               Wrapper Arguments
+```
+
+- **Wrapper Keywords** are fixed words. Together they name one Verb
+  (`issue close`), and they come first, in one unbroken run.
+- **Wrapper Arguments** are everything after: values that say where, which
+  Issue, which value, which file. They never change which Verb runs.
+
+The names form a tree. A Verb is a leaf (`orient`, `issue close`,
+`issue edit title`), so Verbs differ in how many words they take. A word
+that has Verbs beneath it is a Verb Group (`issue`, `issue edit`). A run of
+keywords names a Verb or a Verb Group, never both, and a Verb Group cannot
+be run: `ghw issue` alone is a usage error that points to its help.
+
+Two tests decide whether a word is a keyword or an argument:
+
+- **Reading an invocation:** walk the tree from the left. Every word
+  consumed on the way to a Verb is a keyword; everything after is an
+  argument.
+- **Designing a Verb:** a word is a keyword if it selects a different
+  operation, one a project might grant separately or that has its own
+  arguments or help. It is an argument if it parameterizes the same
+  operation. A filter is an argument, so there is no alias Verb for a
+  filtered list.
+
+## The Verbs
+
+`<where>` is where the Verb acts. On ghw and fjw it is `<repo> <identity>`:
+the repo, then the Forge identity the call acts as. On bdw it is nothing:
+the workspace is the current directory's `.beads/`, and the Actor comes
+from the session.
+
+"Kind of act" is what a Permission rule's author weighs: a read, an
+addition, a change to what exists, or a destruction.
+
+### Outside any Verb Group
+
+| Verb | Usage | Kind of act |
+|---|---|---|
+| `help` | `help [<word>...]` | read |
+| `orient` | `orient <where>` | read |
+
+`orient` reports the repo's Tracker Schema, the tracker's live structure,
+the link types the platform has, and the caller's Actor ID, so an agent
+never guesses a label, a state, or a board field, and can tell its own
+claims from another's.
+
+### `issue`: reading
+
+| Verb | Usage | Kind of act |
+|---|---|---|
+| `issue show` | `issue show <where> <issue>...` | read |
+| `issue list` | `issue list <where> [filters]` | read |
+| `issue search` | `issue search <where> <queries-file>` | read |
+
+Every read prints one JSON document, with exact times.
+
+- `issue show` returns each named Issue whole: title, Issue Kind, Issue
+  Priority, Issue State, labels, parent and children, links, the claim
+  (who holds it and since when), whether it waits on a person (who asked
+  and why), the Close Reason and its reason on a closed Issue, the times
+  it was created, updated, and closed, the description, and the comments,
+  each with its ID. `--comments=<n>` keeps only the latest `n`.
+- `issue list` is a complete enumeration by structured fields. A row holds
+  what `issue show` returns except the description and the comments, so a
+  pass over a tracker needs no `issue show` per Issue. Rows come in
+  priority order. Every filter is a flag: `--state=` (repeatable),
+  `--kind=`, `--priority=`, `--label=`, `--parent=`, `--close-reason=`,
+  `--claimed=yes|no|mine`, `--human-input=yes|no`,
+  `--closed=only|include` (open Issues only when absent; `--close-reason=`
+  lists closed Issues without it), `--ready=yes`, and `--limit=`. A list cut short by `--limit=` says so and says how many
+  rows it left out.
+- **Ready work** is the same on every platform: an open Issue that nobody
+  has claimed, that no open Issue blocks, that has no open children, and
+  that does not wait on a person.
+- `issue search` is a ranked, best-effort text match. Its file holds one
+  query per line, up to a cap the Wrapper's help states; one call runs
+  every line and returns one de-duplicated, bounded result that says when
+  it was cut. Each hit shows the lines that matched it, whether the Issue
+  is open, and its Close Reason. A line is plain words: the Wrapper
+  refuses one that carries the platform's search operators, which could
+  reach outside `<where>` or override the search's own bounds. On every
+  platform it covers titles and descriptions, open and closed. Where the
+  platform's own search falls short of that, the Wrapper matches in code,
+  so an agent never reads a whole tracker into its context to search it.
+  Comments are searched only where the platform's search covers them.
+
+### `issue`: writing
+
+Every usage line below begins with the Wrapper and ends as shown. A file
+argument is a path in a staging directory.
+
+| Verb | Usage | Kind of act |
+|---|---|---|
+| `issue create` | `issue create <where> <kind> <priority> <state> <issue-file>` | add |
+| `issue comment add` | `issue comment add <where> <issue> <comment-file>` | add |
+| `issue comment edit` | `issue comment edit <where> <issue> <comment> <comment-file>` | change |
+| `issue comment delete` | `issue comment delete <where> <issue> <comment>` | destroy |
+| `issue claim` | `issue claim <where> <issue>` | change |
+| `issue release` | `issue release <where> <state> <issue> <note-file>` | change |
+| `issue edit title` | `issue edit title <where> <issue> <title-file>` | change |
+| `issue edit body` | `issue edit body <where> <issue> <body-file>` | change |
+| `issue edit kind` | `issue edit kind <where> <kind> <issue>` | change |
+| `issue edit priority` | `issue edit priority <where> <priority> <issue>` | change |
+| `issue label add` | `issue label add <where> <label> <issue>` | add |
+| `issue label remove` | `issue label remove <where> <label> <issue>` | change |
+| `issue link add` | `issue link add <where> <link-type> <issue> <other-issue>` | add |
+| `issue link remove` | `issue link remove <where> <link-type> <issue> <other-issue>` | change |
+| `issue parent set` | `issue parent set <where> <issue> <parent>` | change |
+| `issue parent clear` | `issue parent clear <where> <issue>` | change |
+| `issue parent create` | `issue parent create <where> <kind> <priority> <state> <issue>... <issue-file>` | change |
+| `issue move` | `issue move <where> <state> <issue> <note-file>` | change |
+| `issue close` | `issue close <where> <close-reason> <issue> <reason-file>` | change |
+| `issue reopen` | `issue reopen <where> <state> <issue> <reason-file>` | change |
+| `issue duplicate` | `issue duplicate <where> <issue> <canonical> <reason-file>` | change |
+| `issue supersede` | `issue supersede <where> <issue> <successor> <reason-file>` | change |
+| `issue merge` | `issue merge <where> <survivor> <other>... <body-file>` | destroy |
+| `issue human-input request` | `issue human-input request <where> <issue> <note-file>` | change |
+| `issue human-input clear` | `issue human-input clear <where> <issue>` | change |
+| `issue delete` | `issue delete <where> <issue>` | destroy |
+
+What each write carries:
+
+- **`issue create`** takes one file laid out like a commit message: the
+  title on the first line, a blank line, then the description. The Wrapper
+  refuses a file whose second line is not blank, or whose first line is
+  empty or starts with `#`. The Issue Kind, Issue Priority, and Issue State
+  are required positionals, so no Issue is filed without all three; the
+  state is an open one. Flags: `--label=` (repeatable; the Wrapper refuses
+  a filing that lacks a label the Tracker Schema requires of every Issue),
+  `--parent=`, and `--blocked-by=` (repeatable), so that an Issue which
+  must wait is never ready work between two calls. It prints the new
+  Issue's ID.
+- **`issue comment`** adds to the Issue's log. `edit` and `delete` exist so
+  that a project can grant them case by case; the skills still treat
+  comments as append-only. `<comment>` is the comment's ID as `issue show`
+  prints it. Both refuse a comment that a Wrapper wrote for another Verb
+  (a claim, a release or move note, a close reason, a request for a
+  person's input, a link), which would otherwise be a second way to undo
+  that Verb.
+- **`issue claim`** makes it visible that the caller is working the Issue.
+  It takes no Issue State, because a claim happens at any stage.
+- **`issue release`** gives the claim up and names the Issue State the
+  Issue is left in, with a note that says why the work stopped or what it
+  waits on. Where the work stands is the description's pick-up note, which
+  `issue edit body` rewrites; the release note is the log entry beside it.
+  Handing work to review is a release into the review state; stopping
+  unfinished is a release into the state the work returns to; a release
+  that moves nothing names the current state. The grammar has no review
+  Verb because it names no Issue State: a repo's Tracker Schema may not
+  have one.
+- **`issue edit`** has one Verb per field. `title` takes a file holding the
+  title on one line, and `body` a file holding the description only.
+- **`issue label add`** takes a label the Issue Label Schema declares.
+  **`issue label remove`** takes any label the Issue carries, so that an
+  undeclared one can be taken off. Both refuse a Stand-in Label (a kind, a
+  priority, an open state, a Close Reason), which changes only through the
+  Verb for its value, and the label that marks an Issue as waiting on a
+  person, which changes only through `issue human-input`.
+- **`issue link`** reads as a sentence: `<issue>` is `<link-type>`
+  `<other-issue>`. `blocked-by` is the shared link type; a Wrapper adds the
+  types its platform has. A blocking link takes an Issue out of ready
+  work, and the link type comes before the Issues so that a rule can
+  grant the other types and hold that one back. `remove` removes only a
+  link of the type named.
+- **`issue parent`** is apart from the other links, so one rule covers
+  every Verb that changes what an Issue sits under. `create` files a new
+  parent and puts the named Issues under it in one call, and takes the
+  flags `issue create` takes.
+- **`issue move`** takes the state's name as the Tracker Schema declares
+  it, never a label or a board option, with a note that says why.
+- **`issue close`** takes the Close Reason and a file with the reason in
+  words. It refuses the duplicate and superseded Close Reasons and points
+  to `issue duplicate` and `issue supersede`, so no Issue is closed as a
+  duplicate without a link to the one it duplicates. On an Issue that is
+  already closed with no Close Reason recorded (closed by a merged pull
+  request, or by hand), it records the Close Reason and the reason; where
+  one is recorded, it changes nothing.
+- **`issue merge`** takes the survivor's new description. Each other Issue
+  is closed with the duplicate Close Reason, a link to the survivor, and a
+  reason the Wrapper writes that names it.
+- **`issue reopen`** names the Issue State the Issue returns to, since a
+  closed Issue holds no open state, and carries its reason.
+- **`issue human-input request`** marks the Issue as waiting on a person,
+  records who and why from the note, and releases the claim. `clear`
+  removes the mark.
+- **`issue delete`** removes the Issue and its record. The skills close an
+  Issue instead; the Verb exists so that a project can grant it case by
+  case.
+
+Compound Verbs (`issue parent create`, `issue duplicate`,
+`issue supersede`, `issue merge`, `issue human-input request`) are covered
+under [Compound Verbs](#compound-verbs).
+
+### `issue any`: acting on someone else's Issue
+
+A Verb that changes an Issue acts only on an Issue that is the caller's:
+one the caller holds a claim on, or filed. The `issue any` Verb Group holds
+a twin of each such Verb that makes no such check, with the same arguments:
+
+`issue any close`, `issue any edit title|body|kind|priority`,
+`issue any label add|remove`, `issue any move`,
+`issue any human-input request|clear`, `issue any release`,
+`issue any duplicate`, `issue any supersede`, and
+`issue any comment edit|delete` (where the default acts on the caller's own
+comment).
+
+Removing someone else's forgotten claim is `issue any release`. Taking over
+a claim is that, then `issue claim`.
+
+No check and no twin: the reads, `issue create`, `issue comment add`,
+`issue claim`, the link and parent Verbs, `issue merge`, `issue reopen`,
+and `issue delete`.
+
+The split lets a project allow the default Verb outright and put the twin
+behind a prompt, or allow it only to a triage run, with one rule on
+`issue any` covering every twin.
+
+The Wrapper works out whose Issue it is from the caller's Actor ID, which
+it derives from the session's environment and is never told. On a forge it
+compares that with the Actor ID markers the Wrappers themselves write on
+claims and filings. A default Verb refuses when the session has only the
+fallback Actor ID that sessions share. The check guards against mistakes
+and is not a security boundary: sub-agents share their session's Actor ID,
+a marker on a forge is text, and "filed by the caller" holds only within
+the session that filed.
+
+### `tracker`: the tracker's structure
+
+| Verb | Usage | Kind of act |
+|---|---|---|
+| `tracker plan` | `tracker plan <where>` | read |
+| `tracker apply` | `tracker apply <where>` | change |
+| `tracker prune` | `tracker prune <where>` | destroy |
+
+- `tracker plan` reports every difference between the live tracker and the
+  repo's Tracker Schema.
+- `tracker apply` makes the changes that remove nothing: missing labels,
+  Stand-in Labels, board, fields, and options, and the colours,
+  descriptions, and order of the ones that exist.
+- `tracker prune` makes the destructive ones: it deletes undeclared labels
+  and removes undeclared options after moving their Issues.
+
+One group serves labels and board alike, so an agent need not know which
+of them a platform has. Each Wrapper applies the schema to what its
+platform has. What a platform's structure needs said beyond `<where>`
+(which board, whether to create one, where the Issues of a removed option
+go) is a flag, defined here when the Wrapper that needs it is scoped.
+
+## Arguments and flags
+
+1. **A required argument is positional, in one fixed order:** where the
+   Verb acts; values from a closed set (Close Reason, link type, Issue
+   State, Issue Kind, Issue Priority, label); the Issue ID or IDs; file
+   paths. No positional is optional. `help` is the one exception: its words
+   are a tail of any length.
+2. **An optional argument is a flag,** written `--name=value` as one
+   token, after every positional.
+3. **Nothing a Permission rule might need to pin is a flag,** since a
+   prefix rule cannot reach one. That is why the Issue State is a
+   positional on `issue create`.
+4. **Nothing does more than the words before it promise.** Reading a
+   command left to right, each word and each argument stays within what
+   the words to its left say. So the prefix a Permission rule grants is an
+   honest ceiling on what it allows.
+   - A noun (`issue`, `comment`, `label`, `tracker`) promises nothing, so
+     Verbs of any risk may sit beneath it.
+   - A word that reads as a limit (`show`, `list`, `search`, `plan`) binds
+     everything after it.
+   - An argument chooses which Issue or which value. It never turns a read
+     into a write, adds a side effect, widens the target, skips a check, or
+     names something to run or somewhere to write. There is no force flag.
+   - Something riskier gets a different prefix: `issue any close` beside
+     `issue close`, `tracker apply` beside `tracker plan`.
+
+**Free text travels in files.** No Verb, read or write, takes a title, a
+description, a comment, a reason, or a query inline. A harness can refuse
+inline text for reasons that have nothing to do with the Wrapper, and a
+deny rule can match a word inside it.
+
+**Closed-set values are the Tracker Schema's words.** An agent names an
+Issue State, Issue Kind, Issue Priority, or Close Reason as the repo's
+Tracker Schema declares it. A `<state>` argument names an open Issue
+State: the only way to the closed state is a Verb that closes, which also
+ends the caller's claim. The Wrapper translates to whatever the platform
+holds: a field, a board option, or a Stand-in Label
+([use-issues design](../use-issues/design.md#where-an-issue-state-is-recorded)).
+
+**No flag comes before the Verb.** `ghw --json issue list` is a usage
+error, since a prefix rule starts at the Wrapper Keywords.
+
+The general rule that a Wrapper refuses what its usage line does not define
+is the [Argument contract](../../index.md#argument-contract).
+
+## Compound Verbs
+
+A procedure made of other Verbs' steps gets a Verb of its own. Code is
+faster, cheaper, and more certain than an agent stepping through calls, and
+what it reads and writes between the steps never enters the agent's
+context. The simple Verbs stay beside the compound ones.
+
+| Verb | Steps, in order |
+|---|---|
+| `issue parent create` | file the parent; put each named Issue under it |
+| `issue duplicate` | link the Issue to the canonical one; close it with the duplicate Close Reason |
+| `issue supersede` | link the Issue to its successor; close it with the superseded Close Reason |
+| `issue merge` | rewrite the survivor's description from the file; close each other Issue, pointing to the survivor |
+| `issue human-input request` | mark the Issue; record who and why; release the claim |
+
+Every compound Verb names its steps in its help, is safe to run again after
+a partial failure, reports which steps landed, and is to be granted as its
+strictest step would be. Safe to run again is the Wrapper's work, not the
+platform's gift: it looks for what an earlier run left before it repeats a
+step. Where a compound Verb fits, a skill names it and not its steps.
+
+A Verb that splits one Issue into several is proposed and not yet in the
+grammar (`agent-tooling-yi0j`, add a split Verb with the manifest format
+it needs).
+
+## Help and errors
+
+- **Help is `<wrapper> help <words>`,** granted by one rule per Wrapper
+  (`Bash(ghw help *)`). It answers at the deepest level of the words for
+  which a page exists: `ghw help` for the Wrapper, `ghw help issue` for the
+  Verb Group, `ghw help issue close` for the Verb. No depth is fixed;
+  whether a deeper Verb has its own page or shares the page above it is
+  decided by what serves the reader.
+- **A word help does not know** exits 2 and prints no page. The message
+  names the level the word was looked up under and offers the known words
+  close to it, or that level's help call when none is close. A mistyped
+  word in a real invocation gets the same message. A Wrapper never runs
+  its own suggestion.
+- **`--help` after a Verb** is a usage error that points to
+  `<wrapper> help <words>`. Otherwise help would be granted by the Verb's
+  own rule, or denied with it.
+- **A Verb the platform omits** exits 2 with the reason and the skill to
+  load. Help lists it with that reason, and lists an omitted Verb Group
+  once, in a section of its own.
+- **Exit codes** follow the
+  [Exit-code contract](../../index.md#exit-code-contract), and every
+  refusal names the skill to load.
+
+## How a Wrapper may differ
+
+The goal is that a Verb is spelled and behaves the same on every platform.
+A Wrapper departs from the shared form only where its platform makes that
+form functionally impossible, and its help says so.
+
+Fixed everywhere: the Verb names, the rules on arguments and flags, the
+help form, the exit codes, and the words for closed-set values.
+
+The departures known today:
+
+- **Where it acts.** ghw and fjw take the repo and the Forge identity; bdw
+  takes neither.
+- **The form of an Issue ID.**
+- **The values of a closed set the platform owns,** such as link types.
+  A value that two platforms share has one name on both.
+- **A Verb the platform cannot do,** which its Wrapper omits.
+
+There is no platform-only Verb. A Verb that matters to one platform joins
+the grammar, and the other Wrappers omit it with a reason. A flag or a
+closed-set value follows the same rule: it is defined once, and a Wrapper
+whose platform cannot honour it refuses it with a reason and never ignores
+it.
+
+A Wrapper has a Verb for every operation in the core workflow that people
+and agents need, however risky. Which operations are core is decided in
+this design, and none is left out because it should be attended-only:
+Permission rules decide who may run each. So a Wrapper lacks a Verb for two
+reasons only: its platform cannot do the operation, or the operation is
+outside the core workflow. bdw offers Verbs only and passes none of bd's
+own commands through.
+
+### What differs by platform
+
+One name does not mean one guarantee. Each Verb's help states what it
+guarantees on its platform; the differences that matter are here.
+
+| Verb | bdw (Beads) | ghw (GitHub) | fjw (Forgejo) |
+|---|---|---|---|
+| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
+| `issue release` | clears the claim, which returns Beads' status to open; the state named is written in the note only, until Beads records open Issue States | removes the claim and moves the Issue | as ghw |
+| `issue move` | omitted until Beads records open Issue States, which the Tracker Schema does not yet have it do (`agent-tooling-c86`, status-gated Issue lifecycle on Beads) | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
+| `issue comment edit`, `delete` | omitted: comments are add-only | present | present; a comment's ID is unique across the repo |
+| `issue parent` Verbs | Beads' parent and child | sub-issues | omitted: no sub-issues |
+| `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by`, and `relates-to` once GitHub's own link of that name is confirmed | `blocked-by` |
+| `issue duplicate`, `supersede` | Beads' own duplicate and supersede links, with the reason in the Issue's log, since Beads' commands take none | duplicate: GitHub's own duplicate link and close reason; supersede: a comment naming the successor, and GitHub's nearest close reason | a comment naming the other Issue |
+| `issue human-input` | the mark is a label and a gate that keeps the Issue out of ready work | the mark is a label | the mark is a label |
+| `issue search` | Beads' own query over titles and descriptions | GitHub's search, whose rate limit sets the cap on lines | Forgejo's search, which also covers comments |
+| `issue close` | the Close Reason's Stand-in Label, and the reason text in Beads' own close reason | the Stand-in Label, GitHub's nearest close reason, and `Closed` on a linked board | the Stand-in Label; refused while an open Issue blocks this one, as Forgejo itself refuses it, and so are `issue duplicate`, `supersede`, and `merge` |
+| `issue delete` | Beads' delete, which also rewrites the mentions of the Issue in the Issues linked to it | needs rights that an agent's Forge identity may not have | as ghw, and refuses an ID that names a pull request |
+| `tracker` Verbs | the Issue Kinds Beads must be told of; Beads has no list of labels apart from the ones in use, and its priorities are fixed | labels and the linked board | labels, which Forgejo shares with pull requests; there is no board |
+
+The cells are from the [2026-12-31 paper checks](2026-12-31-paper-checks.md),
+which also say what each check could not verify.
+
+## Names that needed judgement
+
+Rule 4 asks that a name promise as much as its Verb does. Whether one does
+is judged when the Verb is named, and these are the cases that were not
+obvious:
+
+- **`issue parent create`.** Its last word reads as an addition, though
+  the Verb changes what existing Issues sit under. It passes because
+  `issue parent` already says that parentage changes.
+- **`issue release`.** It also moves the Issue to the state named. It
+  passes because the state is a required positional, so the move is
+  visible in the call and a rule can pin it.
+- **`issue human-input request`.** It also releases the caller's claim. It
+  passes because giving up one's own claim is no riskier than the mark.
+- **`issue duplicate` and `issue supersede`.** Each closes an Issue. They
+  pass because each name is the Close Reason it closes with.
+- **`issue merge`.** It closes Issues and rewrites the survivor's
+  description, so it is granted as a destruction.
+
+## Keeping it true
+
+One shared table of Verbs lives in code, with a test that every Wrapper
+implements each row or omits it with a reason. A new Verb is a new row,
+agreed in this document first.
+
+## Alternatives ruled out
+
+- **One executable per Verb** (`ghw-issue-close`). A help form cannot be
+  granted once for the whole Wrapper, and each Wrapper's Verbs had their
+  own argument shapes.
+- **A dispatcher that forwards to the platform's own tool.** It keeps the
+  platform's grammar, which is what makes one spelling impossible.
+- **Leaving risky Verbs out** (delete, removing another's claim, editing a
+  comment). An absent Verb cannot be approved case by case, so the work
+  falls back to the raw tool or to a person.
+- **A force flag, or a write as a mode of a read Verb.** A rule that
+  allows the safe form would allow the unsafe one.
+- **Platform-only Verbs.** Each one is a place where knowing one Wrapper
+  no longer tells an agent about the others.
+- **A Verb per situation as a token on a shared Verb.** A fixed word that
+  selects a different operation is part of the Verb's name; the tree needs
+  no second notion.
+- **Composing procedures from simple Verbs in the skills.** It costs calls
+  and context, and nothing guarantees the steps are all taken.
+- **A waiting Verb named `wait`, or a pair named `human-review`.** `wait`
+  only makes sense to a reader who already knows the operation exists, and
+  review is an Issue State in the default Tracker Schema while waiting on a
+  person is not a state.
+- **A review-request Verb.** It would write an Issue State into the
+  grammar, and a repo may delete that state.
+- **A reply Verb for comments.** None of the three platforms threads the
+  comments on an issue. Threaded replies belong to pull request review
+  comments, outside this grammar.
+- **Inline free text, even for a search query.** A file form would be
+  needed beside it anyway.
+- **A check on whose Issue it is as a security boundary.** The Actor ID
+  cannot bear that weight; the check is kept as a guard against mistakes.

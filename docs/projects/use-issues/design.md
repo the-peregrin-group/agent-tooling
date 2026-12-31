@@ -336,7 +336,10 @@ States only.
 That an Issue is Closed is the forge's own closed, and the label carries no
 closed value.
 
-The Wrapper owns that label. It creates the labels from the Issue States
+The Wrapper owns that label
+([ADR 0033](../../adr/0033-a-wrapper-set-label-records-what-a-tracker-has-no-field-for.md),
+a Wrapper-set label records what a tracker has no field for). It creates
+the labels from the Issue States
 the Tracker Schema already declares, sets one at filing, swaps it on a
 state move, and refuses a second one on an Issue. On Forgejo it
 uses exclusive scoped labels where the server has them, so the platform

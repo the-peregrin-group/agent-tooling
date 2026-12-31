@@ -1,6 +1,6 @@
 ---
 date: 2026-10-09
-status: current
+status: superseded
 ---
 
 # bdw carries Beads policy, in the lightest tier that suffices
@@ -32,3 +32,7 @@ status: current
 
 **Description:** Keep bd's interface everywhere and parse its arguments to apply each rule.
 **Rejection rationale:** It needs bd's full argument grammar, so an upgrade could silently change what `bdw` lets through.
+
+## Amended by
+
+- [ADR-0030](0030-bdw-offers-only-its-own-verbs.md): Fully superseded: bdw offers only its own Verbs, so there is no pass-through tier and no intercept tier.

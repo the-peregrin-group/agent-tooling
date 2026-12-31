@@ -25,7 +25,9 @@ by [ADR 0024](../../adr/0024-a-pass-reorganizes-a-branch-issues-children.md)
 themselves are the `breakdown-issue` Skill's
 ([use-issues](../use-issues/index.md)), and use-bd keeps the Beads commands
 for a pass. `bdw` carrying policy in tiers is
-[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md).
+[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md), which
+[ADR 0030](../../adr/0030-bdw-offers-only-its-own-verbs.md) (bdw offers
+only its own Verbs) supersedes for the rebuild.
 
 Beside the Skill's markdown, `rules.json` is the canonical Beads
 Permission rule set, as data: each repo on Beads carries it in its own
