@@ -326,10 +326,11 @@ concerns (e.g., `area:skills`).
 **Stand-in Label**: A label that stands in for a field the tracker does not
 have. It records one value the Tracker Schema requires of an Issue: its
 Issue Kind, its Issue Priority, its open Issue State, or its Close Reason.
-- _Invariants_: exists only where the tracker has no field for the value;
-  never used beside one; derived from what the Tracker Schema declares for
-  that value, not from the Issue Label Schema; attached and removed only
-  through the Verb for that value, never by name
+- _Invariants_: exists only where the tracker has no field that can hold the
+  value as the Tracker Schema declares it; never used beside such a field;
+  derived from what the Tracker Schema declares for that value, not from the
+  Issue Label Schema; attached and removed only through the Verb for that
+  value, never by name
 - _Avoid_: system label, managed label
 
 **Kind Label**: The Stand-in Label that records an Issue's Issue Kind.
