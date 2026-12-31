@@ -49,20 +49,21 @@ This project runs a long-lived tech lead session named `TL-agent-tooling`
 (the `tl` Agent definition, `agents/tl.md`; see
 `docs/projects/tl/index.md`). It is the first point of contact for agents
 working here, and its settings for this project are in `TL.md` at the repo
-root. While it is running (`claude agents` lists it), a session working
-here sends it, with `SendMessage` addressed to that name:
+root. While that session exists (`claude agents --json` lists it by
+name), a session working here sends it one line, with `SendMessage`
+addressed to that name, for each of these. The detail goes on the Issue or
+the PR, and the line only points to it.
 
-- **Decisions** that are not the session's own to make. The tech lead
-  decides, or takes the decision to the user. What the user tells you
-  directly in your own conversation needs no relay.
-- **Handoffs** for work in this repo, which it routes.
-- **One line** when your work is ready for review or merge, blocked, in
-  need of a decision, or done. The detail goes on the Issue or the PR, and
-  the message only points to it.
+- **A decision that is not yours to make.** The tech lead decides it, or
+  takes it to the user. The exception is a session the user is working
+  with directly: ask the user there, and record the answer on the Issue.
+- **A Handoff for work in this repo,** which the tech lead routes, unless
+  the user has said who takes the work up.
+- **Where your work stands:** ready for review or merge, blocked, or done.
 
-A sub-agent reports in what it returns to the session that spawned it, not
-by message. When the tech lead session is not running, all of this goes to
-the user.
+A sub-agent sends nothing: it reports in what it returns to the session
+that spawned it. Where there is no tech lead session, none of this
+applies, and a session works as the rest of this file and its Skills say.
 
 ## Issue tracking & workflow
 
@@ -103,7 +104,7 @@ per run and disposable (`integrate/workjam-2026-10-10`, say). Agents may
 rebase onto one (`gitw-rebase agent-tooling <prefix> onto integrate/<run>`)
 and merge PRs into it unattended
 (`ghw-pr-merge the-peregrin-group/agent-tooling integrate/<run> merge <pr#>`).
-While the tech lead session is running, it does that merging: send it the
+While there is a tech lead session, it does that merging: send it the
 "ready" line and do not merge your own PR (see Tech lead session).
 The exact branch for a run is pinned by the maintainer's local Permission
 rules, and deleting those rules retires it. `main` stays human-only: the
