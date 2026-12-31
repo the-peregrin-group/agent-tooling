@@ -43,3 +43,10 @@ definition's defaults in a `TL.md` at its root. It is separate from the
 | One private coordination file for in-flight coordination, written only by the tech lead, rewritten in place, stamped with its writer, and capped in length | shipped | `agents/tl.md` |
 | A default list of the decisions that are the user's, each brought to the user one at a time; the tech lead decides everything else without waiting, as a stated assumption listed for the user's review | shipped | `agents/tl.md` |
 | Friction with the definition is reported to the `TL-agent-tooling` session | shipped | `agents/tl.md` |
+
+### Known gaps
+
+- Inbound channels are checked only in the start-up baseline, so a message
+  that arrives later can go unseen until the next fresh start, and the
+  definition does not say what the tech lead does with a pending message
+  (agent-tooling-nrqf).

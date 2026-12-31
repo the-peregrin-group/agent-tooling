@@ -2,7 +2,8 @@
 
 The front door to this repo's documentation. `README.md` is the bootstrap
 and the install model; `LEXICON.md` is the vocabulary; `TRACKER.md` is the Tracker
-Schema; `docs/adr/` holds the decisions. Everything else lives under `docs/projects/`, one directory per
+Schema; `TL.md` holds this project's settings for its tech lead session;
+`docs/adr/` holds the decisions. Everything else lives under `docs/projects/`, one directory per
 project, in the shape `CLAUDE.md` ("Documentation") prescribes: a living
 `index.md` with an Overview and a Status table, an optional living
 `design.md`, and dated targeted docs. The one exception is a dated audit that spans several
@@ -60,7 +61,10 @@ projects, which lives under `docs/audits/`.
 
 - [tl](projects/tl/index.md): the tech lead, a long-lived main session
   that is one project's first point of contact and coordinates its
-  sub-agents and sessions; its [design](projects/tl/design.md).
+  sub-agents and sessions; its [design](projects/tl/design.md). This
+  repo runs one, `TL-agent-tooling`: `CLAUDE.md` ("Tech lead session")
+  says what agents send it, and `TL.md` at the repo root holds its
+  settings for this project.
 
 ## Cross-cutting audits
 

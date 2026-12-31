@@ -164,8 +164,9 @@ create it if it is missing, so `/tmp/claude/` must be creatable and writable
 by you; the rest use a temporary directory.
 
 `LEXICON.md` is the vocabulary. `TRACKER.md` is the Tracker Schema, this
-repo's declared structure for its Issue Tracker. `docs/adr/` holds the
-design decisions.
+repo's declared structure for its Issue Tracker. `TL.md` holds this
+project's settings for its [tech lead](docs/projects/tl/index.md) session.
+`docs/adr/` holds the design decisions.
 `docs/index.md` is the documentation front door: per-project docs under
 `docs/projects/`, the exit-code contract every wrapper shares, and the rest.
 
