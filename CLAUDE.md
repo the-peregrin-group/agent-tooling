@@ -43,6 +43,27 @@ wrappers accept, creating it if missing; the rest use a temporary directory.
 Tests must never read or write the real Install Targets, the real roster, or
 the network.
 
+## Tech lead session
+
+This project runs a long-lived tech lead session named `TL-agent-tooling`
+(the `tl` Agent definition, `agents/tl.md`; see
+`docs/projects/tl/index.md`). It is the first point of contact for agents
+working here, and its settings for this project are in `TL.md` at the repo
+root. While it is running (`claude agents` lists it), a session working
+here sends it, with `SendMessage` addressed to that name:
+
+- **Decisions** that are not the session's own to make. The tech lead
+  decides, or takes the decision to the user. What the user tells you
+  directly in your own conversation needs no relay.
+- **Handoffs** for work in this repo, which it routes.
+- **One line** when your work is ready for review or merge, blocked, in
+  need of a decision, or done. The detail goes on the Issue or the PR, and
+  the message only points to it.
+
+A sub-agent reports in what it returns to the session that spawned it, not
+by message. When the tech lead session is not running, all of this goes to
+the user.
+
 ## Issue tracking & workflow
 
 Work tracking lives in **Beads** (`bd`), this repo's only Issue Tracker. The
@@ -82,6 +103,8 @@ per run and disposable (`integrate/workjam-2026-10-10`, say). Agents may
 rebase onto one (`gitw-rebase agent-tooling <prefix> onto integrate/<run>`)
 and merge PRs into it unattended
 (`ghw-pr-merge the-peregrin-group/agent-tooling integrate/<run> merge <pr#>`).
+While the tech lead session is running, it does that merging: send it the
+"ready" line and do not merge your own PR (see Tech lead session).
 The exact branch for a run is pinned by the maintainer's local Permission
 rules, and deleting those rules retires it. `main` stays human-only: the
 only PRs to `main` are the ones a human asked for.
@@ -90,8 +113,9 @@ only PRs to `main` are the ones a human asked for.
 
 - `README.md` is the front door and the fresh-machine bootstrap;
   `docs/index.md` is the documentation front door. `LEXICON.md` is the
-  vocabulary (`use-lexicon`); `TRACKER.md` is the Tracker Schema;
-  `docs/adr/` holds the decisions (`use-adrs`).
+  vocabulary (`use-lexicon`); `TRACKER.md` is the Tracker Schema; `TL.md`
+  holds this project's settings for its tech lead session; `docs/adr/`
+  holds the decisions (`use-adrs`).
 - Every project (a Wrapper, a Skill or Skill family, the Installer) documents
   itself under `docs/projects/<project>/`, a State doc set with no overlap:
   - `index.md`, the project's living dictionary entry: what it is and where
