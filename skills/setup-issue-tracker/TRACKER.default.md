@@ -452,7 +452,7 @@ label everywhere, and on Beads a gate as well.
 ### Where an Issue State is recorded
 
 An Issue State is recorded once, in the tracker's own mechanism for status
-where it has one, otherwise in the one place this file designates. Only the
+where it has one, otherwise in a label that only its Wrapper sets. Only the
 line for this repo's Issue Tracker applies:
 
 - Beads: the Issue's status, once the repo's Beads holds these states as

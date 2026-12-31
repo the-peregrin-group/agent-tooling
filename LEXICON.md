@@ -340,9 +340,9 @@ move against it.
 **Issue State**: One state an Issue can be in, declared in the Issue State
 Diagram with what it means: what kind of attention the Issue needs next.
 - _Invariants_: every Issue is in exactly one; recorded once, in the
-  tracker's own mechanism for status where it has one, otherwise in the one
-  place the Tracker Schema designates; whether an Issue is open or closed
-  follows from its Issue State
+  tracker's own mechanism for status where it has one, otherwise in a label
+  that only its Wrapper sets; whether an Issue is open or closed follows
+  from its Issue State
 
 **Entry State**: The Issue State an Issue is filed in when its right state is
 not known.
