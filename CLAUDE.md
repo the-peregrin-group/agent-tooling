@@ -49,20 +49,21 @@ This project runs a long-lived tech lead session named `TL-agent-tooling`
 (the `tl` Agent definition, `agents/tl.md`; see
 `docs/projects/tl/index.md`). It is the first point of contact for agents
 working here, and its settings for this project are in `TL.md` at the repo
-root. While that session exists (`claude agents --json` lists it by
-name), a session working here sends it one line, with `SendMessage`
-addressed to that name, for each of these. The detail goes on the Issue or
-the PR, and the line only points to it.
+root. While it is running (the `ListAgents` tool lists it as a session
+you can message), a session working here sends it one line, with
+`SendMessage` addressed to that name, for each of these. The line points
+to where the detail is (the Issue, the PR, a Handoff's file) and does not
+carry it.
 
 - **A decision that is not yours to make.** The tech lead decides it, or
   takes it to the user. The exception is a session the user is working
   with directly: ask the user there, and record the answer on the Issue.
 - **A Handoff for work in this repo,** which the tech lead routes, unless
-  the user has said who takes the work up.
+  the user asked for the Handoff or has said who takes the work up.
 - **Where your work stands:** ready for review or merge, blocked, or done.
 
 A sub-agent sends nothing: it reports in what it returns to the session
-that spawned it. Where there is no tech lead session, none of this
+that spawned it. While no tech lead session is running, none of this
 applies, and a session works as the rest of this file and its Skills say.
 
 ## Issue tracking & workflow
@@ -104,7 +105,7 @@ per run and disposable (`integrate/workjam-2026-10-10`, say). Agents may
 rebase onto one (`gitw-rebase agent-tooling <prefix> onto integrate/<run>`)
 and merge PRs into it unattended
 (`ghw-pr-merge the-peregrin-group/agent-tooling integrate/<run> merge <pr#>`).
-While there is a tech lead session, it does that merging: send it the
+While the tech lead session is running, it does that merging: send it the
 "ready" line and do not merge your own PR (see Tech lead session).
 The exact branch for a run is pinned by the maintainer's local Permission
 rules, and deleting those rules retires it. `main` stays human-only: the

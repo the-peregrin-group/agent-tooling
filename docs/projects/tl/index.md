@@ -47,6 +47,6 @@ definition's defaults in a `TL.md` at its root. It is separate from the
 ### Known gaps
 
 - Inbound channels are checked only in the start-up baseline, so a message
-  that arrives later goes unseen until the next fresh start, and the
+  that arrives later can go unseen until the next fresh start, and the
   definition does not say what the tech lead does with a pending message
   (agent-tooling-nrqf).
