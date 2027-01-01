@@ -29,11 +29,37 @@ and need not mirror the raw tool's operations one to one: each is shaped by
 the journey the Wrapper supports and the restrictions it imposes (e.g., gitw's
 integrate runs several git operations while allowing few git capabilities
 during integration).
-- _Invariants_: when a Verb applies in situations a project may grant
-  separately, each situation is a different invocation, so that a Permission
-  rule can match it; the token that names the situation comes before every
-  argument that varies
+- _Invariants_: named by its Wrapper Keywords and nothing else; operations a
+  project may grant separately are different Verbs, or one Verb with a
+  required Wrapper Argument that names the case and comes before every
+  argument that varies, so that a Permission rule can match each; nothing
+  after a Verb's name does more than the name promises
 - _Avoid_: command, subcommand
+
+**Wrapper Keyword**: A fixed literal in an invocation of a Wrapper that
+comes before any Wrapper Argument and is part of what uniquely identifies
+the Verb to run (e.g., in an invocation that begins `ghw issue close`,
+`issue` and `close` together identify the Verb and are its Wrapper
+Keywords; what follows them, such as the repo and the Issue ID, is not).
+- _Invariants_: every part of an invocation after the Wrapper is either a
+  Wrapper Keyword or a Wrapper Argument, never both; every Wrapper Keyword
+  comes before the first Wrapper Argument
+- _Avoid_: subcommand, term
+
+**Wrapper Argument**: A value supplied in an invocation of a Wrapper that
+parameterizes the operation without changing which operation runs (e.g., a
+repo, an Issue ID, a filter).
+- _Invariants_: never part of a Verb's name; comes after every Wrapper
+  Keyword
+- _Avoid_: parameter, option
+
+**Verb Group**: A named grouping of a Wrapper's Verbs that share the leading
+Wrapper Keywords of their names (e.g., a Wrapper's Verbs on Issues). The
+names of a Wrapper's Verbs form a tree of Wrapper Keywords: a Verb is a
+leaf, and a Verb Group is a branch node, a run of Wrapper Keywords that is
+not itself a Verb and has Verbs or finer Verb Groups beneath it.
+- _Invariants_: never itself a Verb, so never invoked as an operation
+- _Avoid_: noun, namespace, command group
 
 **Exit-code contract**: The fixed meaning of an exit status, shared by all
 agent-tooling software, that tells the caller what to do next (e.g., proceed,
@@ -297,10 +323,17 @@ allowed Issue Labels, their meanings, and the axes they classify along.
 concerns (e.g., `area:skills`).
 - _Invariants_: every Issue carries at least one
 
-**Kind Label**: The Issue Label that carries an Issue's Issue Kind on a
-tracker that has no native field for kind.
-- _Invariants_: exists only where the tracker has no kind field; never used
-  beside one
+**Stand-in Label**: A label that stands in for a field the tracker does not
+have. It records one value the Tracker Schema requires of an Issue: its
+Issue Kind, its Issue Priority, its open Issue State, or its Close Reason.
+- _Invariants_: exists only where the tracker has no field that can hold the
+  value as the Tracker Schema declares it; never used beside such a field;
+  derived from what the Tracker Schema declares for that value, not from the
+  Issue Label Schema; attached and removed only through the Verb for that
+  value, never by name
+- _Avoid_: system label, managed label
+
+**Kind Label**: The Stand-in Label that records an Issue's Issue Kind.
 
 **Issue State Diagram**: The part of the Tracker Schema that declares the
 Issue States, their order, the Entry State, the Close Reasons, and the Issue
@@ -314,9 +347,9 @@ move against it.
 **Issue State**: One state an Issue can be in, declared in the Issue State
 Diagram with what it means: what kind of attention the Issue needs next.
 - _Invariants_: every Issue is in exactly one; recorded once, in the
-  tracker's own mechanism for status where it has one, otherwise in the one
-  place the Tracker Schema designates; whether an Issue is open or closed
-  follows from its Issue State
+  tracker's own mechanism for status where it has one, otherwise in a label
+  that only its Wrapper sets; whether an Issue is open or closed follows
+  from its Issue State
 
 **Entry State**: The Issue State an Issue is filed in when its right state is
 not known.
@@ -374,6 +407,12 @@ discarded as already captured or outdated.
 ## Relationships
 
 - gitw, ghw, fjw, and bdw are Wrappers; each Wrapper offers one or more Verbs.
+- Every part of an invocation after the Wrapper is either a Wrapper Keyword
+  or a Wrapper Argument, never both; the Wrapper Keywords come first.
+- Within a Wrapper, a run of Wrapper Keywords names a Verb or a Verb Group,
+  never both.
+- A Wrapper has zero or more Verb Groups; a Verb Group contains one or more
+  Verbs or finer Verb Groups, and a Verb sits directly in at most one.
 - Every mutating gitw Verb is scoped by exactly one Roster label and one
   Branch prefix; fjw-pr-comment is scoped by one Branch prefix.
 - A project has zero or more Agent integration branches; each is distinct
@@ -405,6 +444,9 @@ discarded as already captured or outdated.
   Schema, and Issue State Diagram of one repo.
 - An Issue has exactly one Issue Kind, one Issue Priority, one Issue State,
   and one or more Issue Labels, at least one of them an Area Label.
+- A Stand-in Label is not an Issue Label: an Issue Label classifies an
+  Issue along an axis the Issue Label Schema declares, and a Stand-in Label
+  records a value every Issue has. A Kind Label is a Stand-in Label.
 - An Issue State Diagram has one or more Issue States and, between any two,
   zero or more Issue Transitions.
 - An Issue State Diagram has exactly one Entry State and one or more Close

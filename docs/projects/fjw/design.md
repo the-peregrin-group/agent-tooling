@@ -303,4 +303,7 @@ nothing runs from a checkout is the
   reserved for credential-fronting Wrappers; see the
   [Installer design](../installer/design.md#the-executable-tooling-directory).
 - **No `fjw-orient`.** The Verb set is exactly what consumers exercise;
-  an orient Verb waits for a consumer that needs one.
+  an orient Verb waits for a consumer that needs one. The issue Verbs are
+  that consumer: `orient` is part of the shared
+  [Verb grammar](../verb-grammar/design.md) they are to be built on
+  (`agent-tooling-1vr`, fjw's issue and label Verbs).

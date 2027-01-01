@@ -48,7 +48,9 @@ How and why it works: [design.md](design.md).
 
 - `ghw-issue-close` cannot carry a Close Reason: every close is recorded
   as completed, whatever the repo's Tracker Schema declares
-  (`agent-tooling-u9n.22`).
+  (`agent-tooling-u9n.22`), and no Verb sets or removes the label that
+  records the Close Reason, so only the close comment carries it
+  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs).
 - Unattended triage cannot run in a repo whose project or local settings
   grant ghw write Verbs; no mechanism isolates the pass from those grants
   (`agent-tooling-ys3`).
@@ -97,9 +99,18 @@ How and why it works: [design.md](design.md).
 - `triage-timeline` reads only the first 100 timeline events of an issue, so
   without `--since` a busy issue reports activity that is not its latest
   (`agent-tooling-oj8w`).
-- `ghw-label-sync` keeps a label named for an Issue State but never creates
-  one, because where a repo with no board records an Issue's state is not
-  decided (`agent-tooling-vb2v`).
+- In a repo with no linked board an open Issue State is one label ghw owns,
+  and no Verb creates, sets, swaps, or reads it yet: `ghw-label-sync` keeps a
+  label named for an Issue State but never creates one, and
+  `ghw-issue-create` and `ghw-issue-edit` take one by name like any
+  declared label and do not hold an Issue to one. So ghw records no state
+  there beyond open and closed (`agent-tooling-fyxo.1`, scope ghw's issue
+  Verbs).
+- The Tracker Schema says a label that carries a kind, a priority, an open
+  state, or a Close Reason is ghw's own, set only through the Verb for
+  that value. `ghw-issue-create` and `ghw-issue-edit` still take Kind
+  Labels, priority labels, and labels named for an Issue State by name
+  (`agent-tooling-fyxo.1`).
 - `ghw-issue-create` and `ghw-issue-edit` match label names exactly, so a
   live `Human` refuses `human`, though GitHub and `ghw-label-sync` treat
   them as one label (`agent-tooling-uln8`).

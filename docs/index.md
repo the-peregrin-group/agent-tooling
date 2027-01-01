@@ -25,6 +25,11 @@ projects, which lives under `docs/audits/`.
 - [installer](projects/installer/index.md): `tooling-install`, the
   Installer that ships Source repos' tooling into Install Targets; its
   [design](projects/installer/design.md).
+- [verb-grammar](projects/verb-grammar/index.md): the one grammar for
+  issue Verbs that bdw, ghw, and fjw are to be built on; its
+  [design](projects/verb-grammar/design.md) is the contract, and the dated
+  paper checks record what it was tested against before any Wrapper was
+  built on it.
 
 ### Tracking work
 
@@ -184,8 +189,12 @@ The contract covers the `gitw-*`, `ghw-*`, and `fjw-*` Verbs and
 `tooling-install`, and each Verb's test file pins it with a surplus
 positional and an unrecognized flag (the shared case for the `gitw-*`,
 `ghw-*`, and `fjw-*` Verbs lives in `cli/ghw_test_support.py`;
-`tooling-install`'s cases are in `cli/lib/install_test.py`). `bdw` is outside it by design: it passes its
-arguments to `bd`, whose own parser owns the refusal. The `triage-*`
+`tooling-install`'s cases are in `cli/lib/install_test.py`). `bdw` is outside it today: it passes its
+arguments to `bd`, whose own parser owns the refusal. It comes under the
+contract when the rebuild (`agent-tooling-84n3`) gives it only Verbs of
+its own
+([ADR 0030](adr/0030-bdw-offers-only-its-own-verbs.md), bdw offers only
+its own Verbs). The `triage-*`
 reference wrappers have not been audited against it.
 
 ## Path layout

@@ -25,7 +25,9 @@ by [ADR 0024](../../adr/0024-a-pass-reorganizes-a-branch-issues-children.md)
 themselves are the `breakdown-issue` Skill's
 ([use-issues](../use-issues/index.md)), and use-bd keeps the Beads commands
 for a pass. `bdw` carrying policy in tiers is
-[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md).
+[ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md), which
+[ADR 0030](../../adr/0030-bdw-offers-only-its-own-verbs.md) (bdw offers
+only its own Verbs) supersedes for the rebuild.
 
 Beside the Skill's markdown, `rules.json` is the canonical Beads
 Permission rule set, as data: each repo on Beads carries it in its own
@@ -77,3 +79,11 @@ canonical set shows in review as rows added or removed.
   the two writes that record an open Issue State, though the Tracker Schema
   says that on Beads an open state is written nowhere
   (`agent-tooling-u9n.24`).
+- use-bd teaches a `human` gate for work that waits on a person, though
+  the [Verb grammar](../verb-grammar/design.md) makes that mark a label
+  only, with ready work leaving a marked Issue out
+  (`agent-tooling-84n3.1`, scope the bdw rebuild).
+- `bdw close` does not record the Close Reason in the label the Tracker
+  Schema gives it, and `bdw reopen` removes none: a close carries its
+  Close Reason only in the text of its reason (`agent-tooling-84n3.1`,
+  scope the bdw rebuild).

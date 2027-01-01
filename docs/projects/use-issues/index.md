@@ -28,8 +28,8 @@ tracked under `agent-tooling-u9n` (split the Issue
 Tracker skills into a generic layer and platform layers). The Wrapper work is
 three child epics of it, `agent-tooling-84n3` (bdw), `agent-tooling-fyxo`
 (ghw), and `agent-tooling-1vr` (fjw), which all build to the shared
-issue-Verb grammar that `agent-tooling-u9n.27` defines; the triage scripts
-are an epic of their own, `agent-tooling-2340`.
+[Verb grammar](../verb-grammar/index.md); the triage scripts are an epic
+of their own, `agent-tooling-2340`.
 
 ## Status
 
@@ -45,9 +45,9 @@ are an epic of their own, `agent-tooling-2340`.
 | `triage-issues` read against the Issue State Diagram | shipped | `skills/triage-issues/SKILL.md`; [design](design.md#triage-issues) |
 | `setup-issue-tracker`, generic, with each platform's setup steps read on demand | shipped | `skills/setup-issue-tracker/SKILL.md`; [design](design.md#setup-issue-tracker) |
 | Beads setup steps, each marked the agent's or the owner's: init and its cleanup, `PRIME.md`, Permission rules, pinning bd | shipped | `skills/setup-issue-tracker/beads.md` |
-| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; `agent-tooling-84n3` |
-| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; `agent-tooling-fyxo` |
-| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; `agent-tooling-1vr`, `agent-tooling-2340` |
+| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; [Verb grammar](../verb-grammar/design.md); `agent-tooling-84n3` |
+| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; [Verb grammar](../verb-grammar/design.md); `agent-tooling-fyxo` |
+| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; [Verb grammar](../verb-grammar/design.md); `agent-tooling-1vr`, `agent-tooling-2340` |
 | Stage-aware blocking | planned | [proposal](2026-11-13-proposal.md), R27; `agent-tooling-aas0` |
 | Source-taking forms of high-judgement Verbs | proposed | [proposal](2026-11-13-proposal.md), R46's note; `agent-tooling-zkox` |
 
@@ -73,9 +73,23 @@ are an epic of their own, `agent-tooling-2340`.
 - This repo's `TRACKER.md` declares no `meta` kind, because it is not a
   registered Beads type, and some imported Issues still carry GitHub type
   labels the schema does not declare (`agent-tooling-aio.7`).
-- The default leaves open where an Issue State is recorded on a forge with
-  no status mechanism (`agent-tooling-vb2v`), and Beads statuses do not
-  hold the default's states today (`agent-tooling-c86`).
+- On a forge with no board, no Wrapper creates, sets, or reads the label
+  that [records an open Issue State](design.md#where-an-issue-state-is-recorded),
+  so such a repo records no state beyond open and closed
+  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs; `agent-tooling-u9n.25`,
+  scope fjw's).
+- No Wrapper records a Close Reason in
+  [its own label](design.md#where-a-close-reason-is-recorded): on Beads
+  and Forgejo a close carries it only in the prose of its reason, and on
+  GitHub only in its comment (`agent-tooling-84n3.1`, scope the bdw
+  rebuild; `agent-tooling-fyxo.1`; `agent-tooling-u9n.25`).
+- The Tracker Schema says a label that carries a kind, a priority, an open
+  state, or a Close Reason is the Wrapper's own, set only through the Verb
+  for that value. ghw still takes Kind Labels, priority labels, and labels
+  named for an Issue State by name, as `create-issue`, `work-issue`, and
+  `use-github` teach it today (`agent-tooling-fyxo.1`).
+- Beads statuses do not hold the default's states today
+  (`agent-tooling-c86`).
 - The `triage-issues` Skill is generic, but its GitHub scripts still read
   the `TRIAGE.md` profile and work to the eight `Status` options boards
   carried before the board followed the Tracker Schema, so they do not
