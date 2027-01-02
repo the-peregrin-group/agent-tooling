@@ -608,6 +608,68 @@ Schema name into its token, and one shared parser tells a flag from a
 positional. The [design](design.md) says where each lives and how a
 Wrapper joins.
 
+## Proposed changes, not yet ratified
+
+Scoping a Wrapper finds changes the grammar above needs. None below is
+ratified, and none is made in the text above or in the shared Verb
+table. Once the maintainer has ruled on them, the ratified ones are
+folded into this document and the table in one change, and this section
+goes.
+
+### From fjw's scoping
+
+[fjw's proposal](../fjw/grammar-verbs-proposal.md#changes-to-the-grammar)
+argues each. `agent-tooling-u9n.38` (the grammar and the shared Verb
+table take the changes fjw's scoping proposed) folds in the ratified
+ones. ghw's and bdw's scopings list theirs in a section of this kind,
+each on its own branch, and the sections meet here on `main`.
+
+- **fjw builds the `issue parent` Verbs,** which the table above omits,
+  and `--parent=` on `issue create` and `issue list`. Forgejo has no
+  sub-issues, but it is not impossible there: a child is recorded as a
+  blocker of its parent and names the parent in the marker of its own
+  description, only where the repo has dependencies turned on. Setting a
+  parent is then a write that carries the Actor ID on fjw, since it
+  rewrites a description, and stays unmarked on ghw. If the omission is
+  kept instead, fjw also omits the `--parent=` flag on both
+  Verbs, which today the shared parser accepts on fjw.
+- **A Stand-in Label is named `<what>/<token>` on every Wrapper**
+  (`state/needs-triage`, `close-reason/duplicate`, `kind/bug`,
+  `priority/p1`), from one shared function. Forgejo holds an Issue to
+  one label of a scope only where the labels are named `scope/value`.
+  ghw's scoping proposed `<what>:<token>` for every Wrapper, after bdw's
+  proposed it for Beads; this replaces the colon with a slash in that
+  proposal. If the colon is kept for Beads and GitHub, the shared
+  function takes the separator, and fjw's is the slash.
+- **What a read's `labels` holds:** the labels that are not Stand-in
+  Labels. A Stand-in Label shows only as the value it records.
+- **A list cut short by `--limit=` on fjw,** under a filter Forgejo
+  cannot apply (ready work, who holds the claim), says how many rows it
+  did not examine, which is the most it could have left out. Counting
+  the rows it did leave out costs the reads the limit saved.
+
+The fjw cells of "What differs by platform":
+
+- **`issue claim`:** as ghw for the claim itself. Listing claims reads
+  the comments of each listed Issue that has any, since Forgejo has no
+  call that returns the comments of many Issues. The cell for
+  `issue release` stays "as ghw".
+- **`issue parent` Verbs:** a dependency, with the parent named in the
+  child's marker; only where the repo has dependencies turned on.
+- **`issue link` types:** `blocked-by`, only where the repo has
+  dependencies turned on. A new link's other end is an Issue in the
+  same repo, and `issue link remove` also takes a pull request's number
+  as the other end, since a person can add that link in Forgejo's
+  interface.
+- **`issue close`:** refused while an open Issue or pull request blocks
+  this one.
+- **`issue search`:** Forgejo's search, which also covers comments, with
+  one request per line; bare words match loosely.
+- **`tracker` Verbs:** labels, which Forgejo shares with pull requests.
+  An organization's labels are reported and never changed. There is no
+  board, so fjw omits a Verb that creates one, if ghw's scoping's is
+  ratified.
+
 ## Alternatives ruled out
 
 - **One executable per Verb** (`ghw-issue-close`). A help form cannot be
