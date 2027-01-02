@@ -306,8 +306,8 @@ file and is not repeated here.
 
 The default is one platform-neutral file. Every sentence in it must read
 true in an untouched copy on any Issue Tracker, so what depends on the
-platform or on the repo is written as a condition ("once the repo's Beads
-holds these states", "while the axis lists none") instead of as a fact
+platform or on the repo is written as a condition ("until the Wrapper
+sets the label", "while the axis lists none") instead of as a fact
 about the shipped default, and it names no Issue ID or requirement number,
 which a copy's readers could not look up. It has no key marking which kind
 holds children, because an Issue is a Branch Issue by what it holds or is
@@ -328,11 +328,13 @@ Where an Issue State is recorded is not a repo's choice. It follows from
 the platform and whether a board is linked, so the default states it for
 every platform and leaves nothing for a repo to designate
 (`agent-tooling-vb2v`, where an Issue State is recorded on forges with no
-status mechanism). On Beads it is the Issue's status, and on GitHub with a
-linked project board the board's `Status` field. On a forge with no board,
-which is Forgejo always and GitHub when the repo has no linked board, it is
-one Stand-in Label on an exclusive axis whose values are the open Issue
-States only.
+status mechanism). On GitHub with a linked project board it is the
+board's `Status` field. On a forge with no board, which is Forgejo always
+and GitHub when the repo has no linked board, it is one Stand-in Label on
+an exclusive axis whose values are the open Issue States only. On Beads it
+is the same label: Beads' status cannot hold the state, since a claim and
+a release each overwrite it, so the status says only whether an Issue is
+claimed, unclaimed, or closed.
 That an Issue is Closed is the forge's own closed, and the label carries no
 closed value.
 
@@ -383,6 +385,28 @@ carries its Close Reason only in the prose of its reason on Beads and
 Forgejo, and only in its comment on GitHub, where ghw records every close
 as completed; the Known gaps in [index.md](index.md) say so.
 
+The Close Reason has a label of its own, and is not one more value of the
+state label, because a board's `Status` options have one `Closed`: a Close
+Reason held in the state label would be recorded in two shapes, one on a
+board repo and another elsewhere.
+
+### Where waiting on a person is recorded
+
+That an Issue waits on a person is recorded in a Stand-in Label named
+`human`, on every platform. The Wrapper creates it where it is missing,
+sets it through `issue human-input request`, and removes it through
+`issue human-input clear`. Unlike the other Stand-in Labels it is not
+derived from anything the Tracker Schema declares: every repo needs the
+mark and its name cannot vary, so a label in the Issue Label Schema would
+only look like the owner's to rename or remove. Beads has a gate that
+could carry the mark as well, and it is not used: a gate also blocks
+closing the Issue.
+
+No Wrapper does this yet, and until one does the Tracker Schema declares
+`human` in its Issue Label Schema and the label is attached by name
+(`agent-tooling-u9n.30`, the Wrappers own the label that marks an Issue as
+waiting on a person).
+
 ### Provenance
 
 A repo's copy records, in the JSON block, the source repo, the full commit
@@ -411,9 +435,9 @@ and it moves forward by hand when the copy takes what the default changed
 since. What it changes from the default is a diff of the two files. Its
 Issue State Diagram is the default's as of that commit except its last
 section, which says how much of an Issue State the
-Beads status records today, which is open or closed and whether a claim is
-held; holding the states themselves on Beads is
-`agent-tooling-c86` (status-gated Issue lifecycle on Beads).
+Beads status records, which is open or closed and whether a claim is
+held; the open state itself is a Stand-in Label that `bdw` does not set yet
+(`agent-tooling-84n3.1`, scope the bdw rebuild).
 
 ## work-issue
 
@@ -448,8 +472,9 @@ keyword is GitHub's documented form.
   against the conditions `triage-issues` documented at the time, which
   would have made its older eight-state model the working diagram for
   every GitHub repo.
-- **A free status change on Beads.** Beads holds only its own statuses
-  until `agent-tooling-c86` (status-gated lifecycle on Beads) lands, so
+- **A free status change on Beads.** Beads' status says only whether an
+  Issue is claimed, unclaimed, or closed, and an open Issue State is a
+  label `bdw` is to set (`agent-tooling-84n3.1`, scope the bdw rebuild), so
   there is no diagram to judge `bdw update --status` against, and the flag
   can set in progress without a claim and blocked in place of a gate. The
   Skill teaches only the moves a claim, a release, a close, and a reopen

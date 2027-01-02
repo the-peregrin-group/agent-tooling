@@ -45,9 +45,9 @@ of their own, `agent-tooling-2340`.
 | `triage-issues` read against the Issue State Diagram | shipped | `skills/triage-issues/SKILL.md`; [design](design.md#triage-issues) |
 | `setup-issue-tracker`, generic, with each platform's setup steps read on demand | shipped | `skills/setup-issue-tracker/SKILL.md`; [design](design.md#setup-issue-tracker) |
 | Beads setup steps, each marked the agent's or the owner's: init and its cleanup, `PRIME.md`, Permission rules, pinning bd | shipped | `skills/setup-issue-tracker/beads.md` |
-| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; [Verb grammar](../verb-grammar/design.md); `agent-tooling-84n3` |
-| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; [Verb grammar](../verb-grammar/design.md); `agent-tooling-fyxo` |
-| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; [Verb grammar](../verb-grammar/design.md); `agent-tooling-1vr`, `agent-tooling-2340` |
+| bdw rebuilt with its own issue Verbs and per-Verb help; `use-bd` as a failsafe pointer | planned | [proposal](2026-11-13-proposal.md), slice 4; [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-84n3` |
+| ghw issue Verbs on the shared grammar, with Forge identity | planned | [proposal](2026-11-13-proposal.md), slice 5; [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-fyxo` |
+| fjw issue Verbs on the shared grammar, and the triage scripts as Wrappers | planned | [proposal](2026-11-13-proposal.md), slice 6; [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-1vr`, `agent-tooling-2340` |
 | Stage-aware blocking | planned | [proposal](2026-11-13-proposal.md), R27; `agent-tooling-aas0` |
 | Source-taking forms of high-judgement Verbs | proposed | [proposal](2026-11-13-proposal.md), R46's note; `agent-tooling-zkox` |
 
@@ -88,8 +88,9 @@ of their own, `agent-tooling-2340`.
   for that value. ghw still takes Kind Labels, priority labels, and labels
   named for an Issue State by name, as `create-issue`, `work-issue`, and
   `use-github` teach it today (`agent-tooling-fyxo.1`).
-- Beads statuses do not hold the default's states today
-  (`agent-tooling-c86`).
+- On Beads nothing records which open Issue State an Issue is in: the
+  state is a Stand-in Label that bdw does not set yet
+  (`agent-tooling-84n3.1`, scope the bdw rebuild).
 - The `triage-issues` Skill is generic, but its GitHub scripts still read
   the `TRIAGE.md` profile and work to the eight `Status` options boards
   carried before the board followed the Tracker Schema, so they do not

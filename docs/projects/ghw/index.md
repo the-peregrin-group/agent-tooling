@@ -42,10 +42,18 @@ How and why it works: [design.md](design.md).
 | GitHub mechanics of a triage pass: bulk reads and bounded unattended writes | shipped | `triage-*` scripts |
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
+| Issue and tracker Verbs on the shared grammar, with Forge identity | planned | [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
 | `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps
 
+- The Verbs do not yet meet the lexicon's rules for a Verb: each is its
+  own executable, and some name the operation after the repo
+  (`ghw-label-sync`, `ghw-issue-edit`, `ghw-issue-link`), so a Permission
+  rule cannot tell their cases apart. The issue, label, and board Verbs
+  are rebuilt under `agent-tooling-fyxo` (ghw's issue Verbs on the shared
+  grammar), and the pull-request Verbs under `agent-tooling-u21p` (the git
+  and pull-request Verbs meet the lexicon's rules for a Verb).
 - `ghw-issue-close` cannot carry a Close Reason: every close is recorded
   as completed, whatever the repo's Tracker Schema declares
   (`agent-tooling-u9n.22`), and no Verb sets or removes the label that

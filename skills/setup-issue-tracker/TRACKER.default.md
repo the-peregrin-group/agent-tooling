@@ -446,8 +446,11 @@ In progress.
 ### What is not a state
 
 "Blocked" and "waiting on a human" are not states. A blocking dependency
-blocks in every state. Waiting on a human is shown per platform: the `human`
-label everywhere, and on Beads a gate as well.
+blocks in every state. Waiting on a human is shown by the `human` label, on
+every platform. That label is to be a Stand-in Label: one the tracker's
+Wrapper creates and sets when an Issue is marked as waiting, and that this
+file does not list. Until the tracker's Wrapper does that, the Issue Label
+Schema above declares it and it is attached by name.
 
 ### Where an Issue State is recorded
 
@@ -455,9 +458,13 @@ An Issue State is recorded once, in the tracker's own mechanism for status
 where it has one, otherwise in a label that only its Wrapper sets. Only the
 line for this repo's Issue Tracker applies:
 
-- Beads: the Issue's status, once the repo's Beads holds these states as
-  statuses. Until then nothing records which open state an Issue is in:
-  judge it from the Issue itself, and write it nowhere, a label included.
+- Beads: for an open state, one Stand-in Label on the Issue, which the
+  tracker's Wrapper owns, as on a forge with no status mechanism (below).
+  Beads' status cannot hold these states: a claim and a release each
+  overwrite it, so it says only whether an Issue is claimed, unclaimed,
+  or closed. Until the Wrapper sets the label, nothing records which open
+  state an Issue is in: judge it from the Issue itself, and set no label
+  for it by hand.
 - GitHub with a project board: the board's status field.
 - A forge with no status mechanism beyond open and closed (Forgejo, and
   GitHub without a project board): for an open state, one Stand-in Label

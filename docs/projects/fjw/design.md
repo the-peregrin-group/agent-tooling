@@ -305,5 +305,5 @@ nothing runs from a checkout is the
 - **No `fjw-orient`.** The Verb set is exactly what consumers exercise;
   an orient Verb waits for a consumer that needs one. The issue Verbs are
   that consumer: `orient` is part of the shared
-  [Verb grammar](../verb-grammar/design.md) they are to be built on
+  [Verb grammar](../verb-grammar/proposal.md) they are to be built on
   (`agent-tooling-1vr`, fjw's issue and label Verbs).

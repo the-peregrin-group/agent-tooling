@@ -5,7 +5,7 @@ status: current
 
 # Nothing in a command does more than the words before it promise
 
-**Context:** Permission rules match a command's prefix, so whoever writes or reviews a rule reads only the leading words, and a wildcard after them grants whatever may follow. Tools such as `find`, whose `-delete` and `-exec` turn a read into a write or into running anything, show how a harmless-looking prefix can hide a dangerous tail. Once risky operations ship as Verbs ([ADR 0031](0031-risky-operations-ship-as-verbs-and-permission-rules-decide-who-runs-them.md)), the names are the only thing a rule's author has to go on; the grammar is in the [Verb grammar design](../projects/verb-grammar/design.md).
+**Context:** Permission rules match a command's prefix, so whoever writes or reviews a rule reads only the leading words, and a wildcard after them grants whatever may follow. Tools such as `find`, whose `-delete` and `-exec` turn a read into a write or into running anything, show how a harmless-looking prefix can hide a dangerous tail. Once risky operations ship as Verbs ([ADR 0031](0031-risky-operations-ship-as-verbs-and-permission-rules-decide-who-runs-them.md)), the names are the only thing a rule's author has to go on; the grammar is in the [Verb grammar design](../projects/verb-grammar/proposal.md).
 
 **Decision:** Reading a Wrapper command left to right, no word, argument, or flag does more than the words before it promise, so the prefix a Permission rule grants is an honest ceiling on what it allows.
 

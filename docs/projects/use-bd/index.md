@@ -76,11 +76,11 @@ canonical set shows in review as rows added or removed.
   `bdw close`, though reopening is meant to need a higher permission tier
   than closing (`agent-tooling-2e4x`).
 - The canonical rule set grants `bdw set-state` and `bdw update --status`,
-  the two writes that record an open Issue State, though the Tracker Schema
-  says that on Beads an open state is written nowhere
-  (`agent-tooling-u9n.24`).
+  two writes that could record an open Issue State, though the Tracker
+  Schema has only bdw's own Verbs set the label that records it, and no
+  label set by hand until they do (`agent-tooling-u9n.24`).
 - use-bd teaches a `human` gate for work that waits on a person, though
-  the [Verb grammar](../verb-grammar/design.md) makes that mark a label
+  the [Verb grammar](../verb-grammar/proposal.md) makes that mark a label
   only, with ready work leaving a marked Issue out
   (`agent-tooling-84n3.1`, scope the bdw rebuild).
 - `bdw close` does not record the Close Reason in the label the Tracker
