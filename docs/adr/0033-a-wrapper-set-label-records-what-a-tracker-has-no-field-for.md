@@ -1,5 +1,5 @@
 ---
-date: 2026-12-07
+date: 2026-12-31
 status: current
 ---
 
@@ -30,7 +30,7 @@ status: current
 ### Only open and closed on a boardless forge
 
 **Description:** Record no Issue State where the platform has no status mechanism, and omit the state Verbs there.
-**Rejection rationale:** Ready work is defined by Issue State, so the skills that work and triage Issues could not run on such a repo.
+**Rejection rationale:** An agent's queue is ready work in the Issue States it works, so with no state recorded no agent could find its work, and the skills that work and triage Issues could not run on such a repo.
 
 ### Require a project board on GitHub
 
