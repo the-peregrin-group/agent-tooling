@@ -74,8 +74,8 @@ rest of this document and the Issues filed from it assume.
    is closed as superseded:** fjw sets the flag on its own Stand-in
    Labels, and no Verb in the grammar creates or edits a single label
    ([Exclusive scopes](#exclusive-scopes)).
-9. **What becomes of the six rulings of 2026-10-24,** three of which
-   this proposal changes
+9. **What becomes of the six rulings of 2026-10-24,** four of which
+   change under the Tracker Schema and the grammar
    ([The rulings of 2026-10-24](#the-rulings-of-2026-10-24)).
 
 Two more are ghw's to put and fjw follows the ruling: that the Actor ID
@@ -879,9 +879,10 @@ Forgejo, on GitHub where no board is linked, and for two of the values on
 Beads, and the problems must be worded alike on all three.
 
 `agent-tooling-u9n.32` to `agent-tooling-u9n.35`, and the new one, belong
-to no platform. Whichever Wrapper's session reaches one first builds it
-on `main`, after telling the tech lead session, so that two do not build
-it at once.
+to no platform and land on `main`, each in a session the tech lead
+session routes. A Wrapper's session that reaches one not yet built says
+so to the tech lead session, and does not build it inside the Wrapper's
+own change.
 
 ## What changes in fjw's design
 
@@ -900,7 +901,7 @@ the docs (`agent-tooling-1vr.25`) rewords them for both sets of Verbs:
 
 The maintainer ruled six things for the proposal of 2026-09-14, and
 `agent-tooling-1vr` asks that this proposal carry them or say what
-changed. Three stand, and three change with the Tracker Schema and the
+changed. Two stand, and four change with the Tracker Schema and the
 grammar, which are the maintainer's to confirm:
 
 | Ruling | What becomes of it | Why |
