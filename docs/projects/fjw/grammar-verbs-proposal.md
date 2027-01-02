@@ -476,7 +476,7 @@ Verbs are. Four rules hold for every Verb.
   `issue merge` keeps its key in the marker of the survivor's
   description. ghw looks among the open Issues its identity filed. fjw
   looks at every filer's, since it knows its own account only by a
-  login it cannot check, and at closed ones too: an earlier filing that
+  login it cannot check before it writes, and at closed ones too: an earlier filing that
   has since been closed is still the earlier filing, and the re-run
   names it and files nothing.
 
@@ -767,12 +767,13 @@ What each Verb does with them:
   in between, and the holder's `issue edit body` can write the old
   marker back, which leaves the child an ordinary blocker. The grammar
   already warns of this for `issue edit body`. Every Verb that rewrites
-  a description reads it immediately before the write and compares the
-  text in Forgejo's answer with what it sent, which narrows the race
-  and cannot close it. Where the answer differs, the Verb exits `5`,
-  says that another writer changed the description as this call wrote
-  it, and says to read the Issue before running the call again. Help
-  says all of this.
+  a description reads it immediately before the write, which narrows
+  the race and cannot close it. It then compares the marker in
+  Forgejo's answer with the one it sent, which catches only a write
+  that lands as this one does. Where the marker differs, the Verb exits
+  `5`, says that another writer changed the description as this call
+  wrote it, and says to read the Issue before running the call again.
+  Help says all of this.
 - **A filing with `--parent=` that stops before the dependency** leaves
   a child that names a parent it does not block, so the parent looks
   childless, and ready, until the call is run again. Only `issue show`
