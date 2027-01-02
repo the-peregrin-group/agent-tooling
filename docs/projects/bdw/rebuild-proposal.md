@@ -320,7 +320,7 @@ more than one write, what a stop part way leaves. The platform facts an
 agent would otherwise learn by surprise are stated where they apply: a
 claim by the same Actor ID succeeds again; `issue delete` deletes at once
 and rewrites the mentions of the Issue in the Issues linked to it; one
-pair of Issues holds one link; what stops a close; and, on
+Issue holds one link to another Issue; what stops a close; and, on
 `issue show`, that the log of an Issue filed before the rebuild is partly
 in `beads.notes`.
 
@@ -505,32 +505,40 @@ bdw's link types are `blocked-by`, `relates-to`, and `discovered-from`.
   `duplicates`, and `supersedes` among them, are not values of
   `<link-type>`. Naming one exits 2 and names the Verb that makes that
   link: `issue parent set`, `issue duplicate`, `issue supersede`.
-- **One pair holds one link.** bd refused a second link between two
-  Issues when this repo tried it (entry 52 of the friction log,
-  `agent-tooling-w7p.4`). The scratch-database tests pin it. So:
+- **An Issue holds one link to another Issue.** A link runs from one
+  Issue to another: from the Issue that waits to its blocker, from a
+  child to its parent, from a duplicate to its canonical Issue. bd
+  refused a second link from an Issue to the same other Issue when this
+  repo tried it (entry 52 of the friction log, `agent-tooling-w7p.4`).
+  A link that runs the other way is not in the way: this repo's data
+  holds three pairs of Issues linked in both directions. The
+  scratch-database tests pin both. So:
   - `issue link add` of the link that is already there changes nothing,
     exit 0;
-  - `issue link add` on a pair joined by a link of another type exits 2
-    and names that link.
-- **`issue link remove`** reads the link first and removes it only when
-  its type is the one named, since bd's removal takes no type. Where the
-  pair has no link, it changes nothing, exit 0. Where the pair's link is
-  of another type, it exits 2 and names it. If the tests show that a pair
-  can hold two links after all, `issue link remove` refuses such a pair,
-  since bd could not be told which one to take.
+  - `issue link add` where the first Issue already holds a link of
+    another type to the second exits 2 and names that link.
+- **`issue link remove`** reads the link from the first Issue to the
+  second and removes it only when its type is the one named, since bd's
+  removal takes no type. Where there is no such link, it changes
+  nothing, exit 0. Where the link is of another type, it exits 2 and
+  names it. If the tests show that an Issue can hold two links to one
+  other Issue after all, `issue link remove` refuses that case, since bd
+  could not be told which one to take.
 - **The Verbs that make bd's other links meet the same rule.**
   `issue duplicate`, `issue supersede`, and `issue merge` link the Issue
   to another, and `issue parent set` and `issue parent create` make bd's
-  parent link. Where the pair already holds a link of another type (a
-  duplicate is often already `relates-to` its canonical Issue), bd is
-  expected to refuse the second. So each of these Verbs looks for such a
-  link before any write and refuses, exit 2, with nothing written,
-  naming the link and `issue link remove`: taking a link off is more
-  than the Verb's words promise. `issue create` refuses `--parent=` and
-  `--discovered-from=` that name one Issue, and `issue parent create`
-  refuses a `--blocked-by=` or `--discovered-from=` that names an Issue
-  it is putting under the new parent. If the tests show that a pair
-  takes both links, these checks go.
+  parent link. Where the Issue already holds a link of another type to
+  that same Issue (a duplicate is often already `relates-to` its
+  canonical Issue), bd is expected to refuse the second. So each of
+  these Verbs looks for such a link before any write and refuses,
+  exit 2, with nothing written, naming the link and
+  `issue link remove`: taking a link off is more than the Verb's words
+  promise. `issue create` refuses two of `--parent=`, `--blocked-by=`,
+  and `--discovered-from=` that name one Issue, and
+  `issue parent create` refuses a `--blocked-by=` or
+  `--discovered-from=` that names an Issue it is putting under the new
+  parent. If the tests show that an Issue takes both links, these checks
+  go.
 - **Links of other types that exist.** The database holds 10 links of
   bd's type `related`, which is not `relates-to`. `issue show` prints them
   under bd's name, no Verb removes them, and `tracker plan` counts them.
@@ -612,7 +620,7 @@ until each is known.
 | Whether bd refuses to close on an open child or an open blocker, and whether `bd duplicate` and `bd supersede` refuse the same way | bdw checks for both before it writes, and puts the labels back if bd refuses anyway |
 | Whether a closed Issue takes a label and a comment | every Verb that closes sets the label first. Recording a Close Reason on an Issue that is already closed, and the reason comment of a reopen, need it; each reports bd's refusal if it comes |
 | What a reopen does to bd's close reason, to the assignee, and to a duplicate or supersede link; and whether an assignee left on an open Issue stops another Actor's claim | `issue show` prints what bd holds. If a left-over assignee gets in the way, `issue reopen` clears it |
-| Whether a pair of Issues can hold two links, for bdw's three types and for bd's parent, duplicate, and supersede links | see [Links](#links): every Verb that makes a link looks first |
+| Whether an Issue can hold two links to one other Issue, for bdw's three types and for bd's parent, duplicate, and supersede links, and that a link running the other way is not in the way | see [Links](#links): every Verb that makes a link looks first |
 | Whether bd refuses a child under an Issue that is not an epic | bdw adds no check of its own (the maintainer ruled on 2026-11-24 that no kind is designated). If bd refuses, the refusal names `issue edit kind` |
 | Whether `--no-inherit-labels` stops every inherited label, and whether moving an Issue under a parent copies labels | the label arithmetic removes any `state:` or `close-reason:` label the Verb did not set, and `issue parent set` takes off what the move added |
 | Whether a repeated `bd duplicate`, `bd supersede`, `bd close`, or label write is a no-op or an error | bdw reads the Issue before each step and skips a step that has landed |
@@ -651,9 +659,9 @@ for `--discovered-from=`.
    proposal settles: the claim's lease is neither read nor renewed;
    `issue comment add` has a row, and writes a Beads comment;
    `issue close` on an Issue that is already closed puts the reason in a
-   comment; and a row of `issue list` names an Issue's children only
-   among the Issues listed. `issue create --discovered-from=` has a row
-   too, for change 6.
+   comment; a row of `issue list` names an Issue's children only among
+   the Issues listed; and the Stand-in Labels on Beads are named
+   `state:<token>` and `close-reason:<token>`.
 3. **The sentence that left label inheritance "to confirm when bdw is
    scoped"** would state the rule: an Issue is filed with Beads' label
    inheritance turned off.
@@ -829,7 +837,8 @@ to the tracker. "After" is a blocking link in the tracker.
 The plan above takes the proposed answer to each, so the first Issues do
 not wait on them; a different ruling changes the Issues named. One
 ruling gates work: `issue create` (order 5) waits on the flag in
-decision 7.
+decision 7, and every Verb that writes is built after it, so orders 6
+to 11 and 14 to 19 wait behind that ruling too.
 
 1. **May the test suite run real `bd` against a scratch database?**
    - Today: raw `bd` is denied to agents, and every bdw test uses a fake
@@ -937,12 +946,11 @@ decision 7.
      says a compound Verb is safe to run again and reports which steps
      landed, and names no exit code for either case. Proposed: the
      Exit-code contract's codes, for every Verb with more than one
-     write. Scenario: `issue close` is killed after the labels and
-     before bd's close; the caller runs it again. The first run's claim
-     is what made the Issue the caller's, and a Verb that checked first
-     would refuse the second run on an Issue the first had closed. Why:
-     a caller branches on the code, and a re-run has to be able to
-     finish.
+     write. Scenario: `issue merge` closes two of three Issues and
+     is killed; the caller runs it again. Its claim on the two ended
+     when they closed, so a Verb that checked first would refuse the
+     second run. Why: a caller branches on the code, and a re-run has to
+     be able to finish.
    - *`issue create --discovered-from=<issue>`.* Today: no flag; the
      link is a second call, `issue link add`. Proposed: the flag.
      Scenario: a sub-agent under the fallback Actor ID files work it
