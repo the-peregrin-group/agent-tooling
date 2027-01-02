@@ -460,9 +460,10 @@ Verbs are. Four rules hold for every Verb.
   landed, and says to run the same call again. The re-run is recognized
   by the key in the Issue's latest marked comment, before the check on
   whose Issue it is, and finishes without posting twice. Two Verbs have
-  no such comment to look in: a filing is looked for among the 30 Issues
-  the identity's account filed most recently, and `issue merge` keeps its
-  key in the marker of the survivor's description.
+  no such comment to look in: a filing is looked for by its key among
+  the markers of the 30 Issues filed in the repo most recently, whoever
+  filed them, and `issue merge` keeps its key in the marker of the
+  survivor's description.
 
 | Verb | What it does, in order | What it guarantees and refuses on Forgejo |
 |---|---|---|
