@@ -69,9 +69,13 @@ living document).
 - Every state change has exactly one recorded owner. The identity
   an agent acts under is one the Permission rules grant for that repo,
   named by the agent and resolved by the Wrapper, never supplied as a raw
-  account. The Actor ID is recorded on every write, whatever identity it
-  ran under; when an agent acts under a person's account, that record is
-  what keeps its acts distinguishable from the person's.
+  account. On a forge, every comment and description an agent writes
+  carries the Actor ID, whatever identity it ran under; when an agent acts
+  under a person's account, that record is what keeps its words
+  distinguishable from the person's. A forge write that leaves neither (a
+  label, a link, a board field) is not marked, and needs no comment just to
+  say who made it. A tracker that records the Actor itself, as Beads does,
+  records it on every write.
 - An agent sharing its session's Actor ID (a sub-agent, a workflow
   agent) does not claim, close, or rewrite: a limitation to close, not a
   principle.
