@@ -4,6 +4,10 @@ Parsing itself stays hand-rolled in each executable (a deliberate departure
 from argparse, which accepts flags intermixed with positionals and so cuts
 against the rule "no scope-relevant flags after the positional block");
 these are only the per-argument checks every wrapper would otherwise repeat.
+
+The Verbs of the Verb grammar are the exception: they parse with the one
+shared parser, lib.verb_arguments, and not by hand (the Argument contract
+in docs/index.md states both rules).
 """
 
 from __future__ import annotations
