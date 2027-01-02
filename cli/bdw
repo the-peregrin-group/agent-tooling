@@ -1,7 +1,15 @@
 #!/usr/bin/python3
-"""bdw [<bd-argument>...] -- run the real Beads `bd` with the session actor.
+"""bdw <verb> [<argument>...] -- Beads, with the session as the Actor.
 
-One call, in order:
+A call whose first word is `help`, `orient`, `issue`, or `tracker` is one
+of bdw's own Verbs, on the Verb grammar every Wrapper shares:
+lib.verb_command runs it, from what lib.beads.handlers declares. `help`
+about any other word is bd's, and so is every other call, which this file
+passes through to the real `bd` until bdw's Verbs replace it. The rest of
+this docstring is about the calls that pass through. The design of both
+is docs/projects/bdw/design.md.
+
+One such call, in order:
 
 1. Argument checks, each an equality test on whole arguments (bdw does not
    parse bd's grammar), refused with exit 4:
@@ -16,8 +24,9 @@ One call, in order:
      spellings below: the verb comes first.
    The first two are forbidden by policy, exit 4; the third is a
    malformed call, exit 2.
-2. Find the first `bd` on PATH; exit 1 if there is none, or if it
-   resolves (by realpath) to this very file. A byte copy of this file
+2. Find the first `bd` on PATH (lib.beads.bd, which also makes the probes
+   of step 3 and the environment of step 4); exit 1 if there is none, or if it
+   resolves (by realpath) to bdw itself. A byte copy of this file
    installed as `bd` is not caught.
 3. Unless the call asks for help (no arguments, or a first argument of
    `help`, `--help`, or `-h`) or the version (`version`, `--version`,
@@ -88,9 +97,7 @@ docs/adr/0016-bdw-pushes-only-to-allowlisted-hosts.md.
 
 from __future__ import annotations
 
-import json
 import os
-import shutil
 import signal
 import subprocess
 import sys
@@ -99,14 +106,13 @@ from typing import Mapping, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from lib import plan
-from lib.actor import derive_actor, session_id
+from lib import plan, verb_command, verbs
+from lib.beads import push_step
+from lib.beads.bd import (BdFailure, check_workspace, child_environment,
+                          find_bd)
+from lib.beads.output import drop_stderr, emit, say
 
-HELP_LINE = "Agents, load /use-bd immediately."
-
-# The bd versions this file, the use-bd Skill, and its quirks.md were
-# verified against.
-VERIFIED_BD_VERSIONS = ("1.3.0",)
+HELP_LINE = verbs.WRAPPERS["bdw"].skill_line
 
 HELP_FIRST = ("help", "--help", "-h")
 VERSION_FIRST = ("version", "--version", "-V")
@@ -166,56 +172,11 @@ USAGE_ERROR_MARKERS = (
     "Run 'bd --help' for usage.",
 )
 
-_PROBE_TIMEOUT = 60
-
-
-def _drop_stderr() -> None:
-    """Point file descriptor 2 at /dev/null once bdw's stderr has gone
-    away (a reader that closed the pipe, say). Bytes still buffered in
-    sys.stderr then flush harmlessly, so the interpreter's flush at exit
-    cannot fail and replace bdw's exit code with Python's 120. This is the
-    remedy the CPython docs give for a broken pipe (the signal module's
-    "Note on SIGPIPE")."""
-    try:
-        devnull = os.open(os.devnull, os.O_WRONLY)
-    except OSError:
-        return
-    try:
-        os.dup2(devnull, sys.stderr.fileno())
-    except (OSError, ValueError):
-        pass
-    finally:
-        os.close(devnull)
-
-
-def _emit(text: str) -> None:
-    """Write one line on stderr; never raise if stderr has gone away."""
-    try:
-        print(text, file=sys.stderr, flush=True)
-    except OSError:
-        _drop_stderr()
-
-
-def _say(message: str) -> None:
-    _emit(f"bdw: {message}")
-
 
 def _fail(code: int, message: str) -> int:
-    _say(message)
-    _emit(HELP_LINE)
+    say(message)
+    emit(HELP_LINE)
     return code
-
-
-def _find_bd() -> str | None:
-    """The real bd on PATH, or None -- including when PATH's `bd` is this
-    very script (a defensive guard against a future rename that would
-    otherwise run itself forever)."""
-    found = shutil.which("bd")
-    if found is None:
-        return None
-    if os.path.realpath(found) == os.path.realpath(__file__):
-        return None
-    return found
 
 
 def _names_flag(argument: str, flag: str) -> bool:
@@ -282,43 +243,6 @@ def is_read(argv: Sequence[str]) -> bool:
     return True
 
 
-def _probe(bd: str, arguments: Sequence[str],
-           environment: Mapping[str, str]) -> tuple[int, object]:
-    """Run `bd <arguments> --json`; return its exit code and its parsed
-    JSON output (None when it is not JSON)."""
-    result = subprocess.run(
-        [bd, *arguments, "--json"],
-        env=dict(environment),
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        timeout=_PROBE_TIMEOUT,
-    )
-    try:
-        payload = json.loads(result.stdout.decode("utf-8", "replace"))
-    except ValueError:
-        payload = None
-    return result.returncode, payload
-
-
-def _beads_dir(bd: str,
-               environment: Mapping[str, str]) -> tuple[Path | None, str | None]:
-    """The workspace's Beads directory, or a refusal message."""
-    code, payload = _probe(bd, ["where"], environment)
-    path = payload.get("path") if isinstance(payload, dict) else None
-    if code == 0 and isinstance(path, str) and path:
-        if (Path(path) / "metadata.json").is_file():
-            return Path(path), None
-        return None, (f"refusing to run: {path} has no metadata.json, so bd "
-                      "would fall back to an empty database; restore the "
-                      "tracked .beads/ files")
-    detail = ""
-    if isinstance(payload, dict) and isinstance(payload.get("message"), str):
-        detail = f" (bd: {payload['message']})"
-    return None, ("refusing to run: no Beads workspace config found from here"
-                  f"{detail}")
-
-
 def wants_push(argv: Sequence[str]) -> bool:
     """Whether a successful call should be followed by a push: any call
     but a help or version call, a verb in READ_VERBS or a pair in
@@ -333,49 +257,11 @@ def wants_push(argv: Sequence[str]) -> bool:
     return not (len(argv) >= 2 and (verb, argv[1]) in READ_SUBCOMMANDS)
 
 
-def _push_opted_out(environ: Mapping[str, str]) -> bool:
-    from lib import bdw_push_state
-    return bdw_push_state.is_truthy(environ.get("BD_NO_PUSH"))
-
-
-def _warn_last_push(state: Path | None) -> None:
-    from lib import bdw_push_state
-    failure = (bdw_push_state.last_failure(state) if state is not None
-               else None)
-    if failure is None:
-        return
-    _say(f"warning: the last push of this Beads database to its Dolt remote "
-         f"failed ({failure.get('time', '?')}: "
-         f"{failure.get('reason', 'unknown')}); "
-         f"details in {state / 'push.log'}")
-
-
-def _bd_version(bd: str, environment: Mapping[str, str]) -> str | None:
-    code, payload = _probe(bd, ["version"], environment)
-    if code != 0 or not isinstance(payload, dict):
-        return None
-    version = payload.get("version")
-    return version if isinstance(version, str) and version else None
-
-
-def _child_environment(environ: Mapping[str, str]) -> dict:
-    environment = dict(environ)
-    actor = derive_actor(environ)
-    environment["BD_ACTOR"] = actor
-    environment["BEADS_ACTOR"] = actor
-    session = session_id(environ)
-    if session is None:
-        environment.pop("CLAUDE_SESSION_ID", None)
-    else:
-        environment["CLAUDE_SESSION_ID"] = session
-    return environment
-
-
 def _relay(child: subprocess.Popen) -> bool:
     """Relay bd's stderr line by line until it closes; return whether it
     reported a usage error. If bdw's own stderr goes away, keep draining
     bd's so bd never blocks or dies on a full or broken pipe, and drop
-    bdw's stderr (_drop_stderr) so bd's exit code still comes back."""
+    bdw's stderr (drop_stderr) so bd's exit code still comes back."""
     usage_error = False
     sink = sys.stderr.buffer
     sink_open = True
@@ -393,7 +279,7 @@ def _relay(child: subprocess.Popen) -> bool:
                 sink.flush()
             except OSError:
                 sink_open = False
-                _drop_stderr()
+                drop_stderr()
         if line.decode("utf-8", "replace").startswith(USAGE_ERROR_MARKERS):
             usage_error = True
 
@@ -448,36 +334,42 @@ def translate_bd_exit(code: int, usage_error: bool) -> int:
     return plan.EXIT_CALLER_ERROR if usage_error else plan.EXIT_BROKEN
 
 
+def is_grammar_call(argv: Sequence[str]) -> bool:
+    """Whether `argv` is a call to one of bdw's own Verbs: its first word
+    is one of the Verb grammar's. `help` is, unless it is asked about
+    something else, which is bd's to answer."""
+    first_words = verbs.lookup("bdw", []).children
+    if not argv or argv[0] not in first_words:
+        return False
+    return argv[0] != "help" or len(argv) == 1 or argv[1] in first_words
+
+
 def main(argv: list[str]) -> int:
+    if is_grammar_call(argv):
+        return verb_command.run("bdw", argv)
+    return pass_through(argv)
+
+
+def pass_through(argv: list[str]) -> int:
     refusal = _check_arguments(argv)
     if refusal is not None:
         return _fail(*refusal)
-    bd = _find_bd()
+    bd = find_bd()
     if bd is None:
         return _fail(plan.EXIT_BROKEN, "bd not found on PATH")
-    environment = _child_environment(os.environ)
+    environment = child_environment(os.environ)
     help_call = _is_help(argv)
     beads_dir = None
     try:
         if not help_call and argv[0] not in VERSION_FIRST:
-            beads_dir, config_refusal = _beads_dir(bd, environment)
-            if config_refusal is not None:
-                return _fail(plan.EXIT_BROKEN, config_refusal)
-            version = _bd_version(bd, environment)
-            if version not in VERIFIED_BD_VERSIONS:
-                unverified = (
-                    f"bd version {version or 'unknown'} is not verified "
-                    f"(verified: {', '.join(VERIFIED_BD_VERSIONS)})"
-                )
-                if not is_read(argv):
-                    return _fail(plan.EXIT_BROKEN,
-                                 f"refusing a write: {unverified}")
-                _say(f"warning: {unverified}; reading anyway")
+            beads_dir = check_workspace(bd, environment, is_read(argv))
         code, usage_error = _run_bd(bd, argv, environment)
+    except BdFailure as failure:
+        return _fail(failure.code, failure.reason)
     except (OSError, subprocess.SubprocessError) as error:
         return _fail(plan.EXIT_BROKEN, f"cannot run {bd}: {error}")
     if help_call or usage_error or _asks_for_help(argv):
-        _emit(HELP_LINE)
+        emit(HELP_LINE)
     if beads_dir is not None:
         _after_call(beads_dir, bd, argv, code, usage_error, environment)
     return translate_bd_exit(code, usage_error)
@@ -485,34 +377,10 @@ def main(argv: list[str]) -> int:
 
 def _after_call(beads_dir: Path, bd: str, argv: Sequence[str], code: int,
                 usage_error: bool, environment: Mapping[str, str]) -> None:
-    """The push step (the last step in the module docstring; step 7 in
-    docs/projects/bdw/index.md): warn about a failed last push; request a
-    push after a write; on any other call, start a worker if a push is
-    still owed (a killed worker's, say) and none is running.
-    Nothing here may change bdw's exit, so any exception becomes one
-    warning line. The push machinery (lib.bdw_push) is imported only when
-    a push is to be requested or restarted: a call that owes nothing reads
-    only lib.bdw_push_state, a hash and a few file checks."""
-    try:
-        if _push_opted_out(environment):
-            return
-        from lib import bdw_push_state
-        state = bdw_push_state.state_dir(beads_dir, environment)
-        _warn_last_push(state)
-        if code == 0 and not usage_error and wants_push(argv):
-            from lib import bdw_push
-            problem = bdw_push.request_push(beads_dir, bd, environment)
-            suffix = "this write is not pushed to the Dolt remote"
-        elif state is not None and bdw_push_state.push_owed(state):
-            from lib import bdw_push
-            problem = bdw_push.resume_push(beads_dir, bd, environment)
-            suffix = "an owed push to the Dolt remote is not restarted"
-        else:
-            problem = None
-        if problem is not None:
-            _say(f"warning: {problem}; {suffix}")
-    except Exception as error:  # noqa: BLE001 -- the push must never fail bdw
-        _say(f"warning: the push step failed: {error}")
+    """The push step for a passed-through call (lib.beads.push_step)."""
+    push_step.after_call(
+        beads_dir, bd, environment,
+        wrote=code == 0 and not usage_error and wants_push(argv))
 
 
 if __name__ == "__main__":

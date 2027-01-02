@@ -450,7 +450,7 @@ WRAPPERS: Dict[str, Wrapper] = {
         "bdw", skill="use-bd",
         # Beads: the workspace is the current directory's `.beads/`, and
         # the Actor comes from the session.
-        where=(),
+        where=(), handlers="lib.beads.handlers",
     ),
     "ghw": Wrapper(
         "ghw", skill="use-github",

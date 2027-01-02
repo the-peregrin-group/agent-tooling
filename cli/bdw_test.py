@@ -42,7 +42,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from lib import bdw_push  # noqa: E402
+from lib import bdw_push, verbs  # noqa: E402
 
 _SCRIPT = Path(__file__).resolve().parent / "bdw"
 
@@ -416,8 +416,8 @@ class BdwTest(unittest.TestCase):
 
     def test_help_calls_print_the_help_line_and_skip_the_probes(self):
         self.install_fake_bd()
-        for arguments in ((), ("help",), ("help", "close"), ("--help",),
-                          ("-h",)):
+        for arguments in ((), ("help", "close"), ("help", "--all"),
+                          ("help", "close", "issue"), ("--help",), ("-h",)):
             with self.subTest(arguments=arguments):
                 self.log.write_text("")
                 result = self.run_bdw(*arguments, USER="dan",
@@ -427,6 +427,85 @@ class BdwTest(unittest.TestCase):
                 self.assertEqual(result.stdout.splitlines()[_HEADER_LINES:],
                                  list(arguments))
                 self.assertEqual(self.bd_calls(), [" ".join(arguments)])
+
+    # bdw's own Verbs, beside the pass-through.
+
+    def assert_bd_never_ran(self, result, code: int) -> None:
+        self.assertEqual(result.returncode, code, result.stderr)
+        self.assertEqual(self.bd_calls(), [])
+
+    def test_help_answers_for_the_grammars_words_without_bd(self):
+        # No bd is installed here, and there is no workspace.
+        for words, title in (
+            ((), "`bdw`: a Wrapper, whose Verbs are below"),
+            (("help",), "`bdw help`: a Verb"),
+            (("orient",), "`bdw orient`: a Verb"),
+            (("issue",), "`bdw issue`: a Verb Group"),
+            (("issue", "close"), "`bdw issue close`: a Verb"),
+            (("tracker",), "`bdw tracker`: a Verb Group"),
+        ):
+            with self.subTest(words=words):
+                result = self.run_bdw("help", *words, FAKE_BEADS_DIR=None)
+                self.assert_bd_never_ran(result, 0)
+                self.assertTrue(result.stdout.startswith(title),
+                                result.stdout)
+                self.assertEqual(result.stdout.splitlines()[-1], _HELP_LINE)
+                self.assertEqual(result.stderr, "")
+
+    def test_help_refuses_a_word_it_does_not_know_under_its_own(self):
+        self.install_fake_bd()
+        result = self.run_bdw("help", "issue", "clos")
+        self.assert_bd_never_ran(result, 2)
+        self.assertEqual(result.stderr.splitlines(), [
+            "error: `bdw issue` has no word 'clos'; close to it: close",
+            _HELP_LINE])
+
+    def test_help_lists_the_omitted_verbs_with_the_reason(self):
+        for words in ((), ("issue",)):
+            with self.subTest(words=words):
+                page = self.run_bdw("help", *words).stdout
+                _, section = page.split("\nWhat bdw omits:\n")
+                self.assertEqual(section.split("\n\n")[0].splitlines(), [
+                    "  `issue comment edit`: Beads comments are add-only",
+                    "  `issue comment delete`: Beads comments are add-only",
+                    "  `issue any comment` (edit, delete): Beads comments "
+                    "are add-only"])
+                self.assertIn("add a comment that corrects it", page)
+
+    def test_an_omitted_verb_is_refused_with_the_reason(self):
+        self.install_fake_bd()
+        for name in ("issue comment edit", "issue comment delete",
+                     "issue any comment edit", "issue any comment delete"):
+            with self.subTest(verb=name):
+                result = self.run_bdw(*name.split(), "x-1", "3")
+                self.assert_bd_never_ran(result, 2)
+                self.assertEqual(result.stderr.splitlines(), [
+                    f"error: bdw has no `{name}`: Beads comments are "
+                    "add-only",
+                    f"help: bdw help {name}", _HELP_LINE])
+                page = self.run_bdw("help", *name.split()).stdout
+                self.assertIn("add a comment that corrects it", page)
+
+    def test_a_verb_not_built_yet_says_so(self):
+        self.install_fake_bd()
+        declared = verbs.declared("bdw")
+        self.assertTrue(declared.unbuilt)
+        for name, issue in declared.unbuilt.items():
+            with self.subTest(verb=name):
+                result = self.run_bdw(*name.split())
+                self.assert_bd_never_ran(result, 2)
+                self.assertEqual(result.stderr.splitlines(), [
+                    f"error: `bdw {name}` is not built yet: Issue {issue} "
+                    "builds it",
+                    f"help: bdw help {name}", _HELP_LINE])
+
+    def test_a_twin_waits_on_the_issue_that_builds_its_default_verb(self):
+        unbuilt = verbs.declared("bdw").unbuilt
+        for row in verbs.VERBS:
+            if row.is_twin:
+                with self.subTest(verb=row.name):
+                    self.assertEqual(unbuilt.get(row.name),
+                                     unbuilt.get(row.default))
 
     def test_help_flag_after_the_verb_prints_the_help_line(self):
         self.install_fake_bd()
