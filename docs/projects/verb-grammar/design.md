@@ -19,7 +19,8 @@ All three are data and pure functions. They touch no tracker, file, or
 network, print nothing, and never exit; the one thing they load is the
 handlers module a Wrapper names (`verbs.declared`). A refusal is a
 `UsageError` whose text the Wrapper prints before it exits 2, so the code
-is bound to no exit-code scheme beyond that one. What stays each Wrapper's own is under
+is bound to no exit-code scheme beyond that one. What stays each
+Wrapper's own is under
 [What a Wrapper still does](#what-a-wrapper-still-does).
 
 ## The Verb table
@@ -155,8 +156,9 @@ to run the grammar's Verbs without being held to the table. What that
 check does and does not see:
 
 - It follows `import` statements, wherever they are written, and fails
-  loudly on one it cannot follow. It does not see a module loaded by
-  name at run time (`importlib`, `runpy`, `exec`), or a command that is
+  loudly on an import of `lib` it cannot follow. It does not see a module
+  loaded by name at run time (`importlib`, `runpy`, `exec`), one found
+  through a path added to `sys.path` at run time, or a command that is
   not `cli/<wrapper>`.
 - It fires on any path to the table. So shared code that imports the
   table lives in a module that only Wrappers on the grammar import, and

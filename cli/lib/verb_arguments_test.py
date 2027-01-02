@@ -133,8 +133,8 @@ class LinkTypesTest(_ParserTestCase):
         self.assert_refused(
             "fjw", "issue link add",
             ("the-org/the-repo", "agent", "discovered-from", "1", "2"),
-            "'discovered-from' is a link type of bdw, which fjw's platform "
-            "does not have; fjw's link types: blocked-by")
+            "'discovered-from' is a link type of bdw, which fjw does not "
+            "take; fjw's link types: blocked-by")
         self.assert_refused(
             "bdw", "issue link remove", ("blocks", "x-1", "x-2"),
             "'blocks' is not a link type; bdw's link types: blocked-by, "

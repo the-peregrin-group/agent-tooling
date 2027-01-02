@@ -124,7 +124,7 @@ def _link_type(wrapper: str, values: Mapping[str, _Value]) -> None:
     elsewhere = [other for other, theirs in verbs.LINK_TYPES.items()
                  if given in theirs]
     why = (f"{given!r} is a link type of {', '.join(elsewhere)}, which "
-           f"{wrapper}'s platform does not have" if elsewhere
+           f"{wrapper} does not take" if elsewhere
            else f"{given!r} is not a link type")
     raise _Refusal(f"{why}; {wrapper}'s link types: {', '.join(known)}")
 

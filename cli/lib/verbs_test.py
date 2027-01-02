@@ -804,7 +804,11 @@ def _imports_the_shared_table(script: Path, cli: Path = CLI) -> bool:
     the trace would otherwise answer for code it never read."""
     finder = modulefinder.ModuleFinder(path=[str(cli), *sys.path])
     finder.run_script(str(script))
-    unread = sorted(name for name in finder.badmodules
+    # any_missing_maybe() tells a module that is missing from a name taken
+    # from a package that has it (`from lib.github import gh`), which
+    # badmodules alone lists as missing too.
+    missing, _ = finder.any_missing_maybe()
+    unread = sorted(name for name in missing
                     if name == "lib" or name.startswith("lib."))
     if unread:
         raise AssertionError(
@@ -899,6 +903,9 @@ class JoiningTest(unittest.TestCase):
                 ("platform_verbs.py", "from lib import verb_arguments\n"),
             ):
                 (scratch / "lib" / name).write_text(source, encoding="utf-8")
+            (scratch / "lib" / "package").mkdir()
+            (scratch / "lib" / "package" / "__init__.py").write_text(
+                "CONSTANT = 1\n", encoding="utf-8")
             for name, source, expected in (
                 ("direct", "from lib import verbs\n", True),
                 ("from_it", "from lib.verbs import walk\n", True),
@@ -906,6 +913,9 @@ class JoiningTest(unittest.TestCase):
                 ("in_a_function",
                  "def main():\n    import lib.verb_arguments\n", True),
                 ("neither", "import json\n", False),
+                # A name a package defines is followed, not lost.
+                ("a_packages_name", "from lib.package import CONSTANT\n",
+                 False),
             ):
                 script = scratch / name
                 script.write_text(source, encoding="utf-8")
