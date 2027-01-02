@@ -511,12 +511,12 @@ records only part of an Issue's state:
 
 Which of the six open states an Issue is in is recorded in a Stand-in
 Label that `bdw` sets at filing and swaps on a claim, a release, a move,
-and a reopen. `bdw` does not do that yet (`agent-tooling-84n3.1`, scope the
-bdw rebuild), so today it is not recorded anywhere: read it from the Issue
+and a reopen. `bdw` does not do that yet (`agent-tooling-84n3`, the bdw
+rebuild), so today it is not recorded anywhere: read it from the Issue
 itself, judged against the meanings and conditions above, and set no label
 for it by hand. This repo uses no other Beads status.
 
 A Close Reason is recorded apart from the Issue State, in a Stand-in Label
 of its own that `bdw` sets on a close and removes on a reopen. `bdw` does not do
-that yet (`agent-tooling-84n3.1`, scope the bdw rebuild), so today a close
+that yet (`agent-tooling-84n3.12`, bdw issue close and reopen), so today a close
 carries its Close Reason only in the text of its reason.

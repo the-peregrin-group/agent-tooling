@@ -380,7 +380,8 @@ all Beads has, and the label adds the structured Close Reason.
 
 No Wrapper does this yet. Building it is scoped with each Wrapper's issue
 Verbs: `agent-tooling-fyxo.1` for ghw, `agent-tooling-u9n.25` for fjw, and
-`agent-tooling-84n3.1` (scope the bdw rebuild) for bdw. Today a close
+`agent-tooling-84n3.12` (bdw issue close and reopen, scoped in
+[bdw's rebuild proposal](../bdw/rebuild-proposal.md)) for bdw. Today a close
 carries its Close Reason only in the prose of its reason on Beads and
 Forgejo, and only in its comment on GitHub, where ghw records every close
 as completed; the Known gaps in [index.md](index.md) say so.
@@ -437,7 +438,7 @@ Issue State Diagram is the default's as of that commit except its last
 section, which says how much of an Issue State the
 Beads status records, which is open or closed and whether a claim is
 held; the open state itself is a Stand-in Label that `bdw` does not set yet
-(`agent-tooling-84n3.1`, scope the bdw rebuild).
+(`agent-tooling-84n3`, the bdw rebuild).
 
 ## work-issue
 
@@ -474,7 +475,7 @@ keyword is GitHub's documented form.
   every GitHub repo.
 - **A free status change on Beads.** Beads' status says only whether an
   Issue is claimed, unclaimed, or closed, and an open Issue State is a
-  label `bdw` is to set (`agent-tooling-84n3.1`, scope the bdw rebuild), so
+  label `bdw` is to set (`agent-tooling-84n3`, the bdw rebuild), so
   there is no diagram to judge `bdw update --status` against, and the flag
   can set in progress without a claim and blocked in place of a gate. The
   Skill teaches only the moves a claim, a release, a close, and a reopen

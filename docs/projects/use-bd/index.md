@@ -68,7 +68,9 @@ canonical set shows in review as rows added or removed.
 - The sub-agent rule cannot be enforced: nothing in a sub-agent's
   environment distinguishes it from its parent (`agent-tooling-jk2`).
 - A title has no file form in bd 1.3.0, so a title that names the VCS is
-  refused inline (`agent-tooling-aio.6`).
+  refused inline (`agent-tooling-84n3.10`, bdw issue edit and label, and
+  `agent-tooling-84n3.7`, bdw issue create, which read a title from a
+  file).
 - A pass may move, split, or merge a child, but use-bd teaches no command
   for those, and reparenting has no Permission rule
   (`agent-tooling-pyu5`).
@@ -83,9 +85,10 @@ canonical set shows in review as rows added or removed.
   the [Verb grammar](../verb-grammar/proposal.md) makes that mark a label
   only, with ready work leaving a marked Issue out. Until bdw's own list
   of ready work does that, the gate is what keeps a waiting Issue out of
-  `bdw ready`, which ignores the label (`agent-tooling-84n3.1`, scope the
-  bdw rebuild).
+  `bdw ready`, which ignores the label (`agent-tooling-84n3.6`, bdw
+  issue list with ready work; `agent-tooling-84n3.17`, the skills teach
+  the Verbs).
 - `bdw close` does not record the Close Reason in the label the Tracker
   Schema gives it, and `bdw reopen` removes none: a close carries its
-  Close Reason only in the text of its reason (`agent-tooling-84n3.1`,
-  scope the bdw rebuild).
+  Close Reason only in the text of its reason (`agent-tooling-84n3.12`,
+  bdw issue close and reopen).

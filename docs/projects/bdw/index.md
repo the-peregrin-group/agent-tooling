@@ -285,6 +285,7 @@ its commits carry one identity.
 | Coalesced background push to the Dolt remote after writes, restarted by any later call when owed, with the failure warning | shipped | `bdw`; `cli/lib/bdw_push.py`, `cli/lib/bdw_push_state.py` |
 | Fail-closed push-host allowlist in the Machine Config Directory, plus refusal of a Dolt remote on the code's own repository | shipped | `cli/lib/bdw_push.py`; [the push-host allowlist](#the-push-host-allowlist) |
 | Verbs on the shared grammar with per-Verb help, in place of pass-through | planned | [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-84n3` (the bdw rebuild) |
+| How each Verb runs on Beads, what bd can do that no Verb reaches, and the order the rebuild lands in | proposed | [rebuild proposal](rebuild-proposal.md), which lists the Issues in order |
 
 ### Known gaps
 
