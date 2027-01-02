@@ -112,7 +112,8 @@ A usage error of bd's is 1 here and 2 in the pass-through: the arguments
 are bdw's, so the caller can do nothing about them.
 
 When bd gives several reasons, the gravest decides the exit (1, then 2,
-then 3) and all are printed. An ID that names nothing is an answer, and it
+then 3) and all are printed. A line that only follows a reason decides
+nothing. An ID that names nothing is an answer, and it
 must not hide a database that could not be read.
 
 bd 1.3.0's exit code and its JSON do not tell these apart, so bdw reads
@@ -121,8 +122,8 @@ its text, and each wording is pinned by a test:
 - `bd show` and `bd dep list` with several IDs exit 0 when they find any of
   them, and name the ones they left out only on stderr, each in words of
   its own. bdw fails the whole call, so that a caller does not take a
-  short answer for a complete one. A read that exits 0 beside any line
-  that begins with `Error` fails too. A write does not: it has landed.
+  short answer for a complete one. A read that exits 0 beside any other
+  line that begins with `Error` fails too. A write does not: it has landed.
 - When `bd show` finds none of its IDs, its JSON says that no Issue
   matched, whatever went wrong. An ID that fits several Issues gets the
   same words. Only stderr tells them apart, so bdw reads stderr first

@@ -211,7 +211,10 @@ class Bd:
         return None if payload is _NOT_JSON else payload
 
     def _run(self, arguments: Sequence[str], writes: bool) -> object:
-        code, stdout, stderr = self._call(arguments, writes)
+        try:
+            code, stdout, stderr = self._call(arguments, writes)
+        except OSError as error:
+            raise _cannot_run(self.path, error) from error
         if writes and code <= 0:  # below 0, a signal ended bd
             self.push_due = True
         if code < 0:
@@ -238,13 +241,10 @@ class Bd:
         """
         with tempfile.TemporaryFile() as out, \
                 tempfile.TemporaryFile() as err:
-            try:
-                child = subprocess.Popen(
-                    [self.path, *arguments, "--json"],
-                    env=dict(self.environment), stdin=subprocess.DEVNULL,
-                    stdout=out, stderr=err)
-            except OSError as error:
-                raise _cannot_run(self.path, error) from error
+            child = subprocess.Popen(
+                [self.path, *arguments, "--json"],
+                env=dict(self.environment), stdin=subprocess.DEVNULL,
+                stdout=out, stderr=err)
             interrupted = None
             while True:
                 try:
@@ -282,12 +282,15 @@ def _parsed(stdout: bytes) -> object:
 
 # What a command that takes several IDs says on stderr of each one it
 # leaves out. It exits 0 when it could do any of them. `bd show` prints the
-# first two, and `bd dep list` the third.
+# first two, and `bd dep list` the third. bd also holds a second wording
+# of the third, which has not been seen printed.
 _NOT_FOUND = re.compile(r"Issue (.*) not found")
 _NOT_FETCHED = re.compile(r"Error fetching .*")
-_SKIPPED = re.compile(r"warning: (.*) \(skipped\)")
+_SKIPPED = re.compile(
+    r"warning: ((?:resolving|no issue found:) .*) \(skipped\)")
 # How every other command seen says it, after a few words of its own.
 _NO_MATCH = re.compile(r'(?:.*: )?no issue found matching "([^"]*)"')
+_NO_ISSUE = re.compile(r"no issue found: (.*)")
 _AMBIGUOUS = re.compile(
     r'(?:.*: )?ambiguous issue ID: "([^"]*)" matches (\d+) issues\b.*')
 # What bd adds for a person at a terminal. Each names a raw bd command.
@@ -315,7 +318,9 @@ def _failure(command: str, code: int, payload: object, stderr: str,
         return BdFailure(plan.EXIT_BROKEN,
                          f"bd {command} exited {code} and gave no reason")
     causes = [_cause(line) for line in told]
-    codes = {cause for cause, _ in causes}
+    # A line that only follows bd's reason is printed and decides nothing.
+    codes = {cause for position, (cause, _) in enumerate(causes)
+             if position == 0 or told[position] in left_out + errors}
     # The gravest decides, and every reason is given: a database that could
     # not be read is not hidden behind an ID that names nothing.
     worst = next(each for each in (plan.EXIT_BROKEN, plan.EXIT_CALLER_ERROR,
@@ -355,7 +360,8 @@ def _cause(line: str) -> Tuple[int, str]:
         return plan.EXIT_CALLER_ERROR, (
             f"{ambiguous.group(1)!r} is part of the IDs of "
             f"{ambiguous.group(2)} Issues: give the whole ID")
-    absent = _NOT_FOUND.fullmatch(told) or _NO_MATCH.fullmatch(told)
+    absent = (_NOT_FOUND.fullmatch(told) or _NO_MATCH.fullmatch(told)
+              or _NO_ISSUE.fullmatch(told))
     if absent:
         return (plan.EXIT_NOT_FOUND,
                 f"no Issue has the ID {absent.group(1)!r}")

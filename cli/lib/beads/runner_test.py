@@ -220,6 +220,8 @@ class OnBeadsTest(unittest.TestCase):
             ('warning: resolving x: ambiguous issue ID: "x" matches 2 '
              'issues: [x-1 x-2] (skipped)\n', 2,
              "'x' is part of the IDs of 2 Issues: give the whole ID"),
+            ("warning: no issue found: x-9 (skipped)\n", 3,
+             "no Issue has the ID 'x-9'"),
             ("warning: resolving x-1: locked (skipped)\n", 1,
              "resolving x-1: locked"),
             ("Issue a b not found\n", 3, "no Issue has the ID 'a b'"),
@@ -246,6 +248,27 @@ class OnBeadsTest(unittest.TestCase):
                 with self.subTest(err=err, exit_code=exit_code):
                     self.answer(_NO_IDS_OUT, err, exit_code)
                     self.assert_fails(self.show(), code, reason)
+
+    def test_a_line_after_the_reason_is_told_and_does_not_decide(self):
+        missing = 'Error: resolving x-9: no issue found matching "x-9"\n'
+        no_such = "no Issue has the ID 'x-9'"
+        for err, code, reason in (
+            (missing + "housekeeping\n", 3, f"{no_such}; housekeeping"),
+            ('Error: ambiguous issue ID: "x" matches 2 issues: [x-1 x-2]\n'
+             "Use more characters\n", 2,
+             "'x' is part of the IDs of 2 Issues: give the whole ID; "
+             "Use more characters"),
+            (missing + "Error: locked\n", 1, f"{no_such}; Error: locked"),
+            ("Issue x-9 not found\nError: locked\n", 1,
+             f"{no_such}; Error: locked"),
+        ):
+            with self.subTest(err=err):
+                self.answer("", err, 1)
+                self.assert_fails(self.show(), code, reason)
+
+    def test_a_warning_about_something_else_does_not_fail_a_call(self):
+        self.answer("[]", "warning: backup to remote failed (skipped)\n")
+        self.assertEqual(self.show(), (0, "[]\n", ""))
 
     def test_words_around_an_id_do_not_make_it_missing(self):
         for reason in (
