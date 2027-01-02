@@ -81,8 +81,8 @@ account, or the person's own). A Forge identity belongs to one forge; which
 ones an agent may act under is granted per repo by Permission rules.
 - _Invariants_: named on every forge operation, reads included; resolved by
   the Wrapper from Machine Config, never supplied as a raw account; every
-  write made under one that leaves a comment or a description is also marked
-  with the Actor ID
+  write that leaves a comment or a description is also marked with the
+  Actor ID
 - _Avoid_: account, user, actor, persona
 
 ### Repos and branches
@@ -429,8 +429,8 @@ discarded as already captured or outdated.
 - An Actor has exactly one Actor ID.
 - A Forge identity belongs to exactly one forge; ghw and fjw perform each
   operation under exactly one Forge identity.
-- A write on a forge is recorded under one Forge identity; one that leaves a
-  comment or a description is also marked with one Actor ID.
+- A write on a forge is recorded under one Forge identity; a write that
+  leaves a comment or a description is also marked with one Actor ID.
 - A Source repo contains exactly one Install Manifest, which declares one or
   more Cohorts.
 - A Cohort holds one or more tools, and a tool may belong to more than one

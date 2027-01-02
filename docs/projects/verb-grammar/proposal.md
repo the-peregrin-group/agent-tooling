@@ -170,8 +170,8 @@ What each write carries:
   comments as append-only. `<comment>` is the comment's ID as `issue show`
   prints it. Both refuse a comment that a Wrapper wrote for another Verb
   (a claim, a release or move note, a close reason, a request for a
-  person's input), which would otherwise be a second way to undo that
-  Verb.
+  person's input, a comment that names the Issue this one duplicates or is
+  superseded by), which would otherwise be a second way to undo that Verb.
 - **`issue claim`** makes it visible that the caller is working the Issue,
   and names the Issue State the Issue is worked in. Picking up a Leaf
   Issue to build it is a claim into the state that means work is under
