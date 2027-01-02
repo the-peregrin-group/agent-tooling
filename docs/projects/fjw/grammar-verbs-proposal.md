@@ -182,8 +182,10 @@ account, until their own epic (`agent-tooling-u21p`).
   access Forgejo reports for it on the repo, so that an identity too weak
   for a write is known before the write.
 
-This is ghw's design with one difference, the token in the file. ghw
-keeps only a login there because `gh` holds the credential.
+This is ghw's design with two differences. The tables sit in the config
+file fjw already has, where ghw's list is a file of its own. And each
+table holds a token, where ghw keeps only a login because `gh` holds the
+credential.
 
 Rejected: a separate file for the list (the tokens would sit in two
 files, both to deny and to rotate); giving the token `read:user` and
@@ -233,7 +235,13 @@ section says what each grant allows and recommends none.
   Forgejo refused. A call whose first write landed and whose later one
   was refused or dropped exits `5`, as any call that stops part way
   does. Its message says the grant is what has to change, and that the
-  same call finishes the work once it has.
+  same call finishes the work once it has. ghw's proposal gives `4` for
+  a label GitHub dropped after the Issue landed, so the two forges
+  differ as written. bdw's scoping proposes for the grammar that a Verb
+  that stops after some of its writes exits `5`
+  (`agent-tooling-u9n.37`, the grammar takes the changes bdw's scoping
+  proposed). fjw's rule is that one, and the three Wrappers want one
+  ruling.
 - **A weak grant is refused before the write, where fjw can tell.** A
   Verb that sets a label reads the repo first and refuses (exit `4`) when
   Forgejo reports no write access. What Forgejo reports there is probably
@@ -242,9 +250,12 @@ section says what each grant allows and recommends none.
   two differs, a team in an organization for one, and fjw cannot refuse
   on it. The probe settles what the report means. If it cannot be
   trusted, the candidate to put in its place is a write that changes
-  nothing: an update of one Stand-in Label to the values it already has,
-  which Forgejo refuses under the same rule as every other label write
-  (read). The probe tries that too.
+  nothing: an update of one Stand-in Label that names no field, so it
+  cannot undo a change `tracker apply` is making at the same moment.
+  Forgejo refuses it under the rule that covers the other label writes
+  (read). That rule may also admit an account that can write pull
+  requests and not issues, for which the check would pass and the write
+  fail. The probe tries both.
 - **The worst case, if nothing can be checked before the write.** The
   comparison after the write still holds, and what a weak grant leaves
   behind differs by Verb:
@@ -461,9 +472,13 @@ Verbs are. Four rules hold for every Verb.
   by the key in the Issue's latest marked comment, before the check on
   whose Issue it is, and finishes without posting twice. Two Verbs have
   no such comment to look in: a filing is looked for by its key among
-  the markers of the 30 Issues filed in the repo most recently, whoever
-  filed them, and `issue merge` keeps its key in the marker of the
-  survivor's description.
+  the markers of the 30 Issues filed in the repo most recently, and
+  `issue merge` keeps its key in the marker of the survivor's
+  description. ghw looks among the open Issues its identity filed. fjw
+  looks at every filer's, since it knows its own account only by a
+  login it cannot check, and at closed ones too: an earlier filing that
+  has since been closed is still the earlier filing, and the re-run
+  names it and files nothing.
 
 | Verb | What it does, in order | What it guarantees and refuses on Forgejo |
 |---|---|---|
@@ -472,7 +487,7 @@ Verbs are. Four rules hold for every Verb.
 | `issue list` | the Issues, filtered by label on Forgejo's side and by everything else in fjw; then per row its comments and its blockers | see [Claims](#claims) for what a row costs; pull requests are never listed; `--parent=` lists the parent's children |
 | `issue search` | one search per line, bounded to `<repo>` and to Issues, open and closed | see [Search](#search) |
 | `issue create` | look for an earlier run; file with the kind, priority, and state labels and the declared labels; add each blocker; with `--parent=`, add the new Issue as a blocker of the parent | refuses a missing required label, an undeclared label, a closed state, and a blocker or a parent that is not an Issue; fails if Forgejo dropped a label; the description carries the filer's marker, and with `--parent=` the parent's number |
-| `issue comment add` | look for an earlier run; post | carries the marker; refused by Forgejo on a locked Issue (exit `4`) |
+| `issue comment add` | look for an earlier run; post | carries the marker; on a locked Issue Forgejo refuses an account without write access (exit `4`; read, and for the probe) |
 | `issue comment edit`, `delete` | read the comment; edit or delete | see [Comments](#comments) |
 | `issue claim` | read the Issue and its markers; post the claim; read again; set the state; assign | refuses a closed Issue and one another Actor holds (exit `2`); see [Claims](#claims) |
 | `issue release` | post the note; set the state; unassign | only the caller's own claim; `any release` ends another's, and does nothing and succeeds when nobody holds the Issue |
@@ -483,7 +498,7 @@ Verbs are. Four rules hold for every Verb.
 | `issue label add`, `remove` | one request | refuses a Stand-in Label; `add` refuses an undeclared label, and one whose exclusive scope would take another label off the Issue; `remove` takes any label the Issue carries |
 | `issue link add`, `remove` | read the Issue's blockers; one request | see [Links](#links) |
 | `issue parent set`, `clear`, `create` | see [Branch Issues on Forgejo](#branch-issues-on-forgejo) | omitted by the grammar today; this proposal asks to build them on a dependency and the child's marker |
-| `issue close` | read the Issue's blockers; post the reason; close; add the `close-reason/` label; remove the state label; unassign, where the claim it ends assigned | refused while an open Issue or pull request blocks this one, before anything is posted, naming each and `issue link remove`; refuses `duplicate` and `superseded` where the schema declares them; on an Issue closed outside fjw it records the Close Reason and the reason |
+| `issue close` | read the Issue's blockers; post the reason; close; add the `close-reason/` label; remove the state label; unassign, where the claim it ends assigned | refused while an open Issue or pull request blocks this one, before anything is posted. The refusal names each open child, which is closed first or moved out with `issue parent clear`, and each other blocker with `issue link remove`; refuses `duplicate` and `superseded` where the schema declares them; on an Issue closed outside fjw it records the Close Reason and the reason |
 | `issue reopen` | post the reason; set the state label; remove the `close-reason/` label; reopen | more authority than a close is the rule set's to give, not the Verb's |
 | `issue duplicate`, `supersede` | read the blockers; post the reason, which names the other Issue; then as `issue close` | Forgejo has neither link, so the comment is the link, and its marker holds the other Issue's number; refused while a blocker is open |
 | `issue merge` | read every other Issue's blockers; rewrite the survivor's description; then `issue duplicate`'s steps for each other Issue, with a reason fjw writes | refused before any write while any Issue it would close has an open blocker; checks every Issue it touches |
@@ -503,7 +518,11 @@ leaves. A close changes Forgejo's own state straight after the reason,
 so a close that Forgejo refuses has changed no label. A reopen changes
 it last, so an open Issue always has a state label. Either way a stop
 leaves a closed Issue with a label out of step, which the reads report
-and the same call, run again, repairs.
+and the same call, run again, repairs. The one stop that leaves an open
+Issue is a close that Forgejo refuses after fjw's own check passed, a
+blocker added in between, say. The reason is then posted, and it has
+ended the caller's claim: the failure says so, and the caller claims
+again.
 
 ### Claims
 
@@ -554,9 +573,10 @@ forge).
   row only until it has the rows asked for. Where Forgejo applies every
   filter of the call, the length of the list says how many rows were
   left out. Where a filter is fjw's own (ready work, who holds
-  the claim), the rows left out could be counted only by reading them
-  all, so fjw says the list was cut short and that it did not count the
-  rest ([Changes to the grammar](#changes-to-the-grammar)).
+  the claim), fjw cannot say how many rows it left out, nor even that it
+  left any, without reading them all. It says how many rows it did not
+  examine, which is the most that could have been left out
+  ([Changes to the grammar](#changes-to-the-grammar)).
 
 Rejected: a `claimed` Stand-in Label as that index now (ADR 0033 gives
 Stand-in Labels to the schema's values and the waiting mark, a label can
@@ -741,6 +761,19 @@ What each Verb does with them:
   block, which the reads report and `issue parent set` repairs.
 - **A child filed outside fjw** is an ordinary blocker until
   `issue parent set` names it.
+- **The parent Verbs are a second writer of descriptions.** Forgejo does
+  not check that a description is unchanged since it was read (read).
+  So `issue parent set` can overwrite a rewrite the child's holder made
+  in between, and the holder's `issue edit body` can write the old
+  marker back, which leaves the child an ordinary blocker. The grammar
+  already warns of this for `issue edit body`. Every Verb that rewrites
+  a description reads it immediately before the write and compares the
+  text in Forgejo's answer with what it sent, which narrows the race
+  and cannot close it. Help says so.
+- **A filing with `--parent=` that stops before the dependency** leaves
+  a child that names a parent it does not block, so the parent looks
+  childless, and ready, until the call is run again. Only `issue show`
+  on the child reports it. The exit `5` says so.
 - **An Issue is never its own parent,** nor the parent of its own
   parent: `issue parent set` refuses both (exit `2`). As with links, a
   longer circle is not looked for.
@@ -846,7 +879,7 @@ which a test holds the shared Verb table to.
 
 | # | What it changes | Today | Proposed | Why, in one case |
 |---|---|---|---|---|
-| 1 | fjw's parent Verbs | fjw omits `issue parent set`, `clear`, and `create`, because Forgejo has no sub-issues, and omits no flag, so the shared parser accepts `--parent=` on fjw | fjw builds all three, and `--parent=` on `issue create` and `issue list`: the child is a blocker of its parent and names the parent in its marker, only where the repo has dependencies on. If the omission is kept instead, fjw also omits `--parent=` on both Verbs | a Branch Issue on Forgejo whose children are open reads as ready work, since fjw reports no children; and `fjw issue create … --parent=12` parses, with nothing to do with it |
+| 1 | fjw's parent Verbs | fjw omits `issue parent set`, `clear`, and `create`, because Forgejo has no sub-issues, and omits no flag, so the shared parser accepts `--parent=` on fjw | fjw builds all three, and `--parent=` on `issue create` and `issue list`: the child is a blocker of its parent and names the parent in its marker, only where the repo has dependencies on. The grammar's sentence on unmarked writes then says that setting a parent is unmarked on ghw and marked on fjw, where it rewrites a description. If the omission is kept instead, fjw also omits `--parent=` on both Verbs | a Branch Issue on Forgejo whose children are open reads as ready work, since fjw reports no children; and `fjw issue create … --parent=12` parses, with nothing to do with it |
 | 2 | How a Stand-in Label is named | the grammar fixes `human` only; ghw proposes `<what>:<token>` for every Wrapper | `<what>/<token>` for every Wrapper; or, if the colon is kept for Beads and GitHub, a separator the shared function takes | with `state:in-review` Forgejo lets an Issue carry two states; with `state/in-review` it takes the old one off itself |
 | 3 | fjw's cell for `issue claim` | "as ghw", which today reads "listing claims costs a read per Issue" and which ghw proposes to change | as ghw for the claim itself (read again after posting, the earliest stands, never expires); listing reads the comments of each listed Issue that has any | ghw's proposed cell says listing costs no read per Issue, which is true of GitHub's API and not of Forgejo's |
 | 4 | fjw's cell for `issue link` types | `blocked-by` | `blocked-by`, only where the repo has dependencies on; a new link's other end is an Issue in the same repo; `issue link remove` also takes a pull request's number as the other end | a person makes an Issue depend on a pull request in Forgejo's interface, Forgejo then refuses the close, and no Verb could take the link off |
@@ -854,7 +887,7 @@ which a test holds the shared Verb table to.
 | 6 | fjw's cell for `issue search` | "Forgejo's search, which also covers comments" | that, and: one request per line, and bare words match loosely | an agent that searches for `token` and gets `tokens` and `taken` needs to have been told |
 | 7 | fjw's cell for the `tracker` Verbs | "labels, which Forgejo shares with pull requests; there is no board" | that, and: an organization's labels are reported and never changed; fjw omits the Verb that creates a board, if ghw's is ratified | `tracker prune` on a repo in an organization must not try to delete the organization's `good first issue` |
 | 8 | What a read's `labels` holds | not said | the labels that are not Stand-in Labels; a Stand-in Label shows only as the value it records | a row that lists `state/needs-triage` beside `state: needs-triage` invites `issue label remove` on it, which is refused |
-| 9 | What a list cut short says, on fjw | it says so, and says how many rows it left out | under a filter Forgejo cannot apply (ready work, who holds the claim), it says so and says it did not count the rest | `issue list --ready=yes --limit=5` on 300 open Issues would read the comments and blockers of all 300 to print one number |
+| 9 | What a list cut short says, on fjw | it says so, and says how many rows it left out | under a filter Forgejo cannot apply (ready work, who holds the claim), it says how many rows it did not examine, which is the most it could have left out | `issue list --ready=yes --limit=5` on 300 open Issues would read the comments and blockers of all 300 to print one number |
 
 fjw's cell for `issue release` stays "as ghw". fjw takes ghw's proposed
 read fields (assignees, and the list of problems) as they are ratified,
@@ -957,7 +990,10 @@ grammar, which are the maintainer's to confirm:
   Removing a link is allowed: it can only put an Issue back into ready
   work. A close is granted by one rule per Close Reason, each pinning
   its token, since a broad rule that asked for every close would ask for
-  `done` as well. The parent Verbs go where ghw's rule set puts them.
+  `done` as well. The parent Verbs go where ghw's rule set puts them,
+  with one thing to weigh when the rule set is built: on Forgejo
+  `issue parent set` adds a blocker to the parent, and adding a
+  `blocked-by` link is asked.
 - **The platform's change to `main`** carries the Verbs, the rule set,
   the skills (`use-forgejo`, `skills/setup-issue-tracker/forgejo.md`, and
   the Forgejo lines of `create-issue`, `work-issue`, and
@@ -1035,6 +1071,15 @@ be tried without them.
   `issue show`, are built with those Verbs, as ratified. The sixteenth
   Issue builds the three parent Verbs, and is closed unbuilt if the
   maintainer keeps the omission.
+- **Which Issue builds what several share.** Once `issue show` has
+  landed, several Issues are ready at once, and the dependencies keep
+  any two from building the same piece. `issue create` builds the
+  write of a dependency, which `issue link` and the parent Verbs take
+  from it. `issue comment` builds the check on whose Issue it is, which
+  every later default Verb takes. `issue claim`, `release`, and `move`
+  build the swap of a label within a scope, which `issue edit` takes.
+  `issue edit body` builds the rewrite of a description that keeps its
+  marker, which `issue merge` and the parent Verbs take.
 - **What the docs Issue does that the others do not.** Each Verb's Issue
   keeps the fjw Status row and the Known gaps true as it lands. The docs
   Issue rewrites [design.md](design.md) to hold this proposal's design
@@ -1066,13 +1111,15 @@ shows, before the Verbs that depend on the answers are built:
 - which token scopes the label routes and an organization's labels need;
 - that a hidden line in a description or a comment comes back from the
   API as written;
-- that comment IDs rise in the order the comments arrive, and that the
-  account's own comment can be edited and deleted under Read;
+- that comment IDs rise in the order the comments arrive, that the
+  account's own comment can be edited and deleted under Read, and
+  whether a locked Issue refuses a comment from an account with Write;
 - the dependency routes: what Forgejo answers with dependencies off,
   under a grant too weak, for a repeated link, for a pull request or an
   Issue in another repo as the blocker, and when a close is refused;
-  and that a list of blockers returns each Issue whole, its description
-  included;
+  that a list of blockers returns each Issue whole, its description
+  included, and whether it is paged; and that the route which lists
+  what an Issue blocks answers as the one for its blockers does;
 - the comment routes: what a read of a timeline event's ID returns, and
   whether a deleted comment leaves a trace;
 - the search: which operators the version in use reads, how loosely bare

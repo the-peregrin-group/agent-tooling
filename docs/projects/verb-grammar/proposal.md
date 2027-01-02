@@ -628,8 +628,10 @@ each on its own branch, and the sections meet here on `main`.
   and `--parent=` on `issue create` and `issue list`. Forgejo has no
   sub-issues, but it is not impossible there: a child is recorded as a
   blocker of its parent and names the parent in the marker of its own
-  description, only where the repo has dependencies turned on. If the
-  omission is kept instead, fjw also omits the `--parent=` flag on both
+  description, only where the repo has dependencies turned on. Setting a
+  parent is then a write that carries the Actor ID on fjw, since it
+  rewrites a description, and stays unmarked on ghw. If the omission is
+  kept instead, fjw also omits the `--parent=` flag on both
   Verbs, which today the shared parser accepts on fjw.
 - **A Stand-in Label is named `<what>/<token>` on every Wrapper**
   (`state/needs-triage`, `close-reason/duplicate`, `kind/bug`,
@@ -642,9 +644,9 @@ each on its own branch, and the sections meet here on `main`.
 - **What a read's `labels` holds:** the labels that are not Stand-in
   Labels. A Stand-in Label shows only as the value it records.
 - **A list cut short by `--limit=` on fjw,** under a filter Forgejo
-  cannot apply (ready work, who holds the claim), says so and says it
-  did not count the rows it left out, since counting them costs the
-  reads the limit saved.
+  cannot apply (ready work, who holds the claim), says how many rows it
+  did not examine, which is the most it could have left out. Counting
+  the rows it did leave out costs the reads the limit saved.
 
 The fjw cells of "What differs by platform":
 
