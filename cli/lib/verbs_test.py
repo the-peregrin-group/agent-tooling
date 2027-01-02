@@ -10,6 +10,7 @@ Run from the cli/ directory:
 
 from __future__ import annotations
 
+import dataclasses
 import modulefinder
 import re
 import sys
@@ -403,6 +404,15 @@ class WrappersTest(unittest.TestCase):
         self.assertEqual(list(verbs.WRAPPERS), ["bdw", "ghw", "fjw"])
         for name, wrapper in verbs.WRAPPERS.items():
             self.assertEqual(wrapper.name, name)
+
+    def test_each_wrapper_names_a_skill_this_repo_ships(self):
+        self.assertEqual(verbs.WRAPPERS["bdw"].skill_line,
+                         "Agents, load /use-bd immediately.")
+        for wrapper in verbs.WRAPPERS.values():
+            with self.subTest(wrapper=wrapper.name):
+                self.assertTrue(
+                    (CLI.parent / "skills" / wrapper.skill / "SKILL.md")
+                    .is_file())
 
     def test_where_is_the_repo_and_the_identity_on_a_forge_and_nothing_on_beads(self):
         close = verbs.verb("issue close")
@@ -836,8 +846,8 @@ class EveryWrapperCoversTheTableTest(unittest.TestCase):
                     f"{wrapper} is built on the shared Verb table and names "
                     f"no handlers module in verbs.WRAPPERS")
             self.skipTest(f"{wrapper} is not built on the Verb grammar yet")
-        handlers, unbuilt = found
-        self.assertEqual(verbs.coverage_problems(wrapper, handlers, unbuilt), [])
+        self.assertEqual(
+            verbs.coverage_problems(wrapper, found.handlers, found.unbuilt), [])
 
     def test_bdw(self):
         self._check("bdw")
@@ -863,8 +873,8 @@ class JoiningTest(unittest.TestCase):
         for name, value in attributes.items():
             setattr(module, name, value)
         wrappers = dict(verbs.WRAPPERS)
-        wrappers["ghw"] = verbs.Wrapper(
-            "ghw", ("repo", "identity"), handlers="lib.fake_wrapper_verbs")
+        wrappers["ghw"] = dataclasses.replace(
+            wrappers["ghw"], handlers="lib.fake_wrapper_verbs")
         return (mock.patch.dict(sys.modules, {module.__name__: module}),
                 mock.patch.object(verbs, "WRAPPERS", wrappers))
 
@@ -879,15 +889,17 @@ class JoiningTest(unittest.TestCase):
         modules, wrappers = self._built(
             HANDLERS=handlers, UNBUILT={"issue merge": "agent-tooling-xyz"})
         with modules, wrappers:
-            found_handlers, unbuilt = verbs.declared("ghw")
-            self.assertIs(found_handlers, handlers)
+            found = verbs.declared("ghw")
+            self.assertIs(found.handlers, handlers)
             self.assertEqual(
-                verbs.coverage_problems("ghw", found_handlers, unbuilt), [])
+                verbs.coverage_problems("ghw", found.handlers, found.unbuilt),
+                [])
 
-    def test_unbuilt_is_optional(self):
+    def test_unbuilt_and_help_are_optional(self):
         modules, wrappers = self._built(HANDLERS={})
         with modules, wrappers:
-            self.assertEqual(verbs.declared("ghw"), ({}, {}))
+            self.assertEqual(verbs.declared("ghw"),
+                             verbs.Declared({}, {}, {}))
 
     def test_a_module_with_no_handlers_fails_loudly(self):
         modules, wrappers = self._built()
@@ -939,9 +951,9 @@ class JoiningTest(unittest.TestCase):
     def test_handlers_that_are_not_a_mapping_fail_loudly(self):
         modules, wrappers = self._built(HANDLERS=list(_implementable("ghw")))
         with modules, wrappers:
-            handlers, unbuilt = verbs.declared("ghw")
+            found = verbs.declared("ghw")
             with self.assertRaises(TypeError):
-                verbs.coverage_problems("ghw", handlers, unbuilt)
+                verbs.coverage_problems("ghw", found.handlers, found.unbuilt)
 
 
 if __name__ == "__main__":

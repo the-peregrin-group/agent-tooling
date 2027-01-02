@@ -6,21 +6,21 @@ grammar itself, every Verb and every rule, is the contract in
 
 ## Overview
 
-Three modules under `cli/lib/` are the grammar in code. Every Wrapper built
+Five modules under `cli/lib/` are the grammar in code. Every Wrapper built
 on the grammar uses them, so none carries a copy that can drift:
 
 | Module | What it is |
 |---|---|
-| `verbs.py` | The shared Verb table: one row per Verb, the tree of names the rows form, and what differs by Wrapper (what `<where>` stands for, the link types, what is omitted) |
+| `verbs.py` | The shared Verb table: one row per Verb, the tree of names the rows form, and what differs by Wrapper (what `<where>` stands for, the link types, what is omitted, the skill its refusals name) |
 | `tokens.py` | The token function: the one spelling of a Tracker Schema name in a command |
 | `verb_arguments.py` | The argument parser: it tells a flag from a positional |
+| `verb_help.py` | Help: it lays out each page from the table, around the Wrapper's own words |
+| `verb_command.py` | The runner: it takes one invocation from its words to its exit code, and prints every usage error |
 
-All three are data and pure functions. They touch no tracker, file, or
-network, print nothing, and never exit; the one thing they load is the
-handlers module a Wrapper names (`verbs.declared`). A refusal is a
-`UsageError` whose text the Wrapper prints before it exits 2, so the code
-is bound to no exit-code scheme beyond that one. What stays each
-Wrapper's own is under
+The first four are data and pure functions. They touch no tracker, file,
+or network, print nothing, and never exit; the one thing they load is the
+handlers module a Wrapper names (`verbs.declared`). Only the runner
+prints. What stays each Wrapper's own is under
 [What a Wrapper still does](#what-a-wrapper-still-does).
 
 ## The Verb table
@@ -44,8 +44,9 @@ usage line, exactly as the proposal's tables write it, and carries:
 What differs by Wrapper is in the same module:
 
 - `verbs.WRAPPERS`: the positionals `<where>` stands for on each Wrapper
-  (the repo and the Forge identity on ghw and fjw, nothing on bdw), and
-  the module that holds its handlers once it is built on the grammar.
+  (the repo and the Forge identity on ghw and fjw, nothing on bdw), the
+  skill its refusals and help pages name, and the module that holds its
+  handlers once it is built on the grammar.
 - `verbs.LINK_TYPES`: the link types `issue link` takes on each Wrapper,
   so that a type two platforms share has one name on both.
 - **Omissions.** A Verb a platform cannot do, and a flag it cannot honour,
@@ -108,13 +109,69 @@ defines: a flag's choices and a Wrapper's link types. Whether any other
 value is a token the Tracker Schema declares, an Issue that exists, or a
 file in a staging directory is the Verb's to check, since only the Verb
 has the schema, the tracker, and the path rules in hand. A Verb raises
-such a refusal through `verbs.usage_error`, which gives it the usage line
-and help call the parser's own refusals carry.
+such a refusal through `Call.usage_error` (below), which gives it the
+usage line and help call the parser's own refusals carry.
+
+## Running an invocation
+
+A Wrapper's command is one call, `verb_command.run(wrapper, argv)`, whose
+result it exits with. A Wrapper that keeps commands of its own beside the
+grammar's, and help for them, takes those out first. The runner walks the
+words to a Verb, refuses one the Wrapper lists as not built yet, parses
+the arguments, and calls the Wrapper's handler with a `Call`: the Verb's
+row, and its positionals and flags by name. The handler returns an exit
+code, or nothing when it did what it was asked. One handler can serve a
+default Verb and its twin, since the row says whether to make the check.
+
+Every usage error goes to stderr in one shape and exits 2:
+
+```
+error: no Close Reason has the token 'x'
+usage: bdw issue close <close-reason> <issue> <reason-file>
+help: bdw help issue close
+Agents, load /use-bd immediately.
+```
+
+A handler makes one by raising `Call.usage_error`, and need not convert a
+token that names nothing (`tokens.TokenError`) or a file it cannot use
+(`staging.StagingPathError`): the runner does. It reads a file with
+`staging.staged_text`, which raises, and not with the helpers there that
+print a refusal of their own and exit.
+
+The usage line is there once a Verb was reached, and the help line
+wherever the message does not already offer a close word. The last line
+follows every ending that is not 0, whether the handler returned the code
+or shared code exited with it, so a Verb cannot leave it out. A crash is a
+traceback and exits 1, with no such line, since it is a defect and not a
+refusal.
+
+## Help pages
+
+`verb_help.page(wrapper, words, declared)` lays out three kinds of page.
+Each part below is left out where it has nothing to say, and each page
+ends with the skill to load.
+
+- **A Verb:** its usage line, the Wrapper's own words, its kind of act, a
+  compound Verb's steps, whose Issue or comment it checks for and its
+  twin, and what the usage line cannot say of its arguments: the token
+  rule, the Wrapper's link types, where a file may be, and a flag the
+  Wrapper refuses.
+- **A Verb Group, or the Wrapper:** the Wrapper's own words, the usage
+  line of every Verb beneath it, the Verbs not built yet with the Issue
+  that builds each, and what the Wrapper omits with the reason, a Verb
+  Group omitted whole listed once. The twins are listed on the pages
+  within `issue any`, and the other pages point there, since a twin takes
+  the same arguments.
+- **What the Wrapper omits:** the reason, and the Wrapper's own words on
+  what to do instead, if it has any.
+
+A Verb that is not built yet has a page that says so, in words that cannot
+be read as an omission.
 
 ## How it is kept true
 
-Three checks, in `cli/lib/verbs_test.py` and
-`cli/lib/verb_arguments_test.py`:
+Four checks, in `cli/lib/verbs_test.py`,
+`cli/lib/verb_arguments_test.py`, and `cli/lib/verb_command_test.py`:
 
 - **The table against the proposal.** A test reads the proposal and holds
   the table to it: the Verb tables (names, usage lines, kinds of act,
@@ -132,6 +189,10 @@ Three checks, in `cli/lib/verbs_test.py` and
   for every row exactly once: implemented by something callable, omitted
   by the table with a reason, or not built yet with the Issue that builds
   it. The parser is run against every row on every Wrapper.
+- **Every Wrapper against the one form of errors and help.** The same
+  mistake is made on each Wrapper and held to one text, and so are the
+  pages. `verb_help.help_problems` fails a Wrapper that implements a Verb
+  and has no words for it, and a Wrapper's `help` must be the shared one.
 
 ### How a Wrapper joins
 
@@ -139,9 +200,16 @@ A Wrapper built on the grammar names its handlers module in its
 `verbs.WRAPPERS` entry. That module holds:
 
 - `HANDLERS`: a mapping from a Verb's name (`"issue close"`) to the
-  callable the Wrapper runs for it;
+  callable the Wrapper runs for it. For `help` that is
+  `verb_command.print_help`;
 - `UNBUILT`, optional: a mapping from the name of a Verb not built yet to
-  the ID of the Issue that builds it.
+  the ID of the Issue that builds it;
+- `HELP`: a mapping from the name of a Verb or Verb Group (`""` for the
+  Wrapper itself) to the Wrapper's own words on that page. Every Verb it
+  implements needs words, a twin excepted: a twin with none shows its
+  default Verb's. The text may come from files shipped beside the Wrapper
+  ([ADR 0022](../../adr/0022-platform-usage-lives-in-the-wrappers-help.md),
+  platform usage lives in the Wrapper's help).
 
 From that change on, the coverage test fails for any row the Wrapper
 neither implements, nor lists as unbuilt, nor omits through the table,
@@ -167,18 +235,14 @@ check does and does not see:
 
 ## What a Wrapper still does
 
-- Prints a `UsageError` and exits 2, adding the skill to load.
-- Renders help pages from the table, and writes each Verb's own help text.
+- Writes the words of each help page that are its own, and the handler of
+  each Verb.
 - Validates each value: resolves tokens against the repo's Tracker
   Schema, checks the form of an Issue ID, holds files to the staging
   directories.
 - Makes the check that an Issue is the caller's, on the Verbs the table
   marks (`checks_ownership`), and refuses the fallback Actor ID on the
   ones marked `refuses_fallback_actor`.
-
-That the first two are done the same way on every Wrapper is owned by
-`agent-tooling-u9n.32` (bdw, ghw, and fjw print usage errors and lay out
-help the same way).
 
 ## Where the code had to choose
 
@@ -209,9 +273,23 @@ The proposal leaves these open, and the code settles them as follows.
 - **ghw's link types are `blocked-by` alone.** The proposal adds
   `relates-to` once GitHub's own link of that name is confirmed, so the
   table does not hold it yet.
+- **Every Verb has its own help page.** The grammar lets a Verb share the
+  page above it. Since most of a page comes from the table, a page per
+  Verb costs nothing, and a Wrapper that wants two Verbs to share words
+  gives both the same text.
+- **Each Wrapper's refusals name its platform skill** (`use-bd`,
+  `use-github`, `use-forgejo`). The grammar says only "the skill to load".
+  The platform skill is the one that says which issue skills apply
+  ([ADR 0022](../../adr/0022-platform-usage-lives-in-the-wrappers-help.md)),
+  so the line stays right as the issue skills change, and it is the line
+  bdw prints already.
 
 ## Rejected alternatives
 
+- **Errors and help as a convention each Wrapper follows.** Nothing would
+  check that three copies still print the same text.
+- **A Verb's handler printing its own refusals.** The shape would be each
+  handler's to remember, and the skill line the first thing forgotten.
 - **`argparse`.** It accepts flags among the positionals, which the
   grammar forbids, as the hand-parsed Verbs found before it
   ([ghw design](../ghw/design.md)).
