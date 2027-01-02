@@ -52,13 +52,15 @@ rest of this document and the Issues filed from it assume.
 7. **What the rebuild drops:** filing into a repo that has no Tracker
    Schema, writing a board's `Size`, and choosing among several boards
    ([What the rebuild drops](#what-the-rebuild-drops)).
-8. **A repo moves to the new Verbs in one sitting,** and the old
-   executables refuse on a repo that has moved. They stay installed until
-   every consumer has moved ([Rollout](#rollout)).
+8. **A repo moves to the new Verbs in one sitting,** after which its
+   rules grant the new Verbs and no longer the old executables. Those
+   stay installed until every consumer has moved ([Rollout](#rollout)).
 9. **The skills change with the Verbs,** not after every consumer has
    moved. The epic's criterion reads "every consumer's rules regenerated
-   before use-github's issue text shrinks to a pointer", and this run's
-   brief has each platform's change carry its skills. The two disagree
+   before use-github's issue text shrinks to a pointer". The tech lead
+   session's brief for the run that builds the three Wrappers (a handoff
+   file on the maintainer's machine, not in this repo) has each
+   platform's change carry its skills. The two disagree
    ([Rollout](#rollout)).
 
 ## What was checked live
@@ -131,13 +133,15 @@ in as, until their own epic (`agent-tooling-u21p`).
   than one door, so `gh auth` is denied whole (`gh auth token`,
   `gh auth status --show-token`, `gh auth switch`, and the rest), and so
   are reads of `gh`'s own config directory, where the token sits on a
-  machine without a keychain. These rules raise the bar and are not a
-  wall, as the fjw design says of its own. They bind an agent's own
+  machine without a keychain. Where there is a keychain, the system's
+  own command for reading it is a third door, which setup names. These
+  rules raise the bar and are not a wall, as the fjw design says of its
+  own. They bind an agent's own
   calls, and not the `gh` that ghw runs.
 - **What a failure says.** A name that is not in the file exits `3` and
   lists the names that are registered, so a mistyped one can be fixed.
   Names are not secret: they appear in every command and Permission rule.
-  Nothing else from the file is ever printed. A missing or unreadable
+  A failure prints nothing else from the file. A missing or unreadable
   file, and a login `gh` holds no credential for, exit `1`: the machine
   needs setting up, and the message names
   `skills/setup-issue-tracker/github.md` and says registration is the
@@ -221,10 +225,14 @@ GitHub's nearest close reason: `done` is `completed`; `rejected` and
 
 **Where a board is linked, the board is the record.** A `state:` or
 `priority:` label left on an Issue from before the board is read only
-when the board holds no value for that Issue, and is reported as a
-problem either way ([Issues changed outside ghw](#issues-changed-outside-ghw)).
+when the board holds no value for that Issue. Carrying an Issue onto the
+board leaves its label in place, since `tracker apply` removes nothing;
+a label that agrees with the board is only waiting for `tracker prune`,
+and one that disagrees, or stands where the board has no value, is
+reported as a problem ([Issues changed outside ghw](#issues-changed-outside-ghw)).
 A Verb that sets a state or a priority on such a repo writes the board
-and removes the leftover label.
+and removes the leftover label, so the two never disagree after a write
+by ghw.
 
 **A state label is swapped by adding the new one and then removing the
 old,** two requests, so an Issue is never without a state. ghw never
@@ -277,7 +285,7 @@ Wrapper.
   repos and is put on open Issues by people.
 - ghw can tell its own labels by name alone, so `issue label add` and
   `remove` refuse them without reading the schema.
-- A Label Axis the schema declares under one of the four prefixes is a
+- A label axis the schema declares under one of the four prefixes is a
   problem in the Tracker Schema, which `orient` and `tracker plan` report.
 
 Repos set up with today's ghw carry bare Kind Labels (`bug`), bare
@@ -336,9 +344,10 @@ So on a repo with neither a Tracker Schema nor Stand-in Labels, a third
 party's for one, ghw can read, search, and add a comment, and the
 `issue any` Verbs that name no schema value work (a title, a
 description, a label in the live registry, a link, a parent, a comment
-edit). Nothing can be filed, claimed, moved, or closed there, and the
-default Verbs refuse because the caller can own nothing. Filing there
-works today, with a warning, and is lost
+edit). Nothing can be filed, claimed, moved, or closed there, so the
+caller can own no Issue and the default Verbs on an Issue refuse; it can
+still edit or delete a comment it added. Filing there works today, with
+a warning, and is lost
 ([What the rebuild drops](#what-the-rebuild-drops)).
 
 ## What each Verb does on GitHub
@@ -351,7 +360,8 @@ identity's token. Three rules hold for every Verb.
   an assignee, or a field refuses (exit `4`) before writing when the
   identity has read access only. After a write that sets labels or
   assignees, ghw compares what GitHub returned with what it sent and
-  fails if any was dropped. A board write depends on the identity's
+  fails (exit `4`: GitHub did not let the identity make the write) if
+  any was dropped. A board write depends on the identity's
   access to the project and on its token's `project` scope, which
   `orient` reports and the write's own error shows.
 - **An Issue is a number in `<repo>`.** Every Verb that takes an Issue
@@ -362,27 +372,47 @@ identity's token. Three rules hold for every Verb.
   named: the identity and the rule are granted for one repo. Help says
   so.
 - **Several requests, one call.** A Verb that makes more than one write
-  posts its marked comment first (for `issue create`, the Issue itself),
-  and every later step is one that can be repeated without harm. A run
-  that stops part way exits `5`, says which steps landed, and says to run
-  the same call again.
+  makes its marked write first: its comment, or for `issue create` the
+  Issue itself, or for `issue merge` the survivor's description. Every
+  later step sets a value and can be repeated without harm. A run that
+  stops part way exits `5`, says which steps landed, and says to run the
+  same call again.
   - **The key.** The marker's key is a digest of the Actor ID, the Verb,
-    the Issue, the call's closed-set values, and the file's content.
-  - **What counts as the same call.** A re-run is recognized only when
-    the Issue's latest marked comment carries the call's key (for a
-    filing, when one of the Issues the identity filed most recently
-    does). Then ghw skips the comment and finishes the rest. Anything
-    marked since, by anyone, means the call is new: a claim after a
-    release posts again though its key is the one the first claim had.
-  - **Recognition comes before the ownership check.** A release that
-    stopped after its comment has already ended the caller's claim, and
-    the check would refuse the re-run. A recognized re-run skips the
-    checks its first run passed. Another Actor's claim in between is a
-    marked comment, so the call is no longer recognized and is judged
-    afresh.
+    the Issue, the call's closed-set values, and the file's content
+    where the Verb takes a file.
+  - **What counts as the same call.** A call continues an earlier run
+    only when the Issue's latest marked comment carries its key.
+    Anything marked since, by anyone, makes the call new: a claim after
+    a release posts again, though its key is the one the first claim
+    had. A person's unmarked comment in between changes nothing.
+  - **What a continued call does differently** is two things and no
+    more. It does not post its comment again. And it takes the
+    ownership check as passed by the comment it finds, which the caller
+    wrote while it held the Issue: a release that stopped after its
+    comment has already ended the caller's claim, and a fresh check
+    would refuse the re-run. Every other check runs again, and every
+    step is applied again. It exits `0` and says that it continued a
+    run, which comment it found, and which steps it made.
+  - **`issue comment add` is stricter,** since its comment is all it
+    does and a wrong match would drop a comment someone meant to post.
+    It is a repeat only when the Issue's latest comment of any kind, a
+    person's included, carries its key. Then it posts nothing, says so,
+    and gives the comment's ID. The same file posted twice in a row
+    posts once; to say the same thing twice, the file must differ.
+  - **A filing continues** only an Issue that is still open, among the
+    30 that the identity filed most recently (the number is for the
+    build to confirm, `agent-tooling-fyxo.11`). The same file filed
+    again while the first Issue is open returns that Issue; after it is
+    closed, it files a new one.
+  - **What this cannot tell.** A change made outside ghw leaves no
+    marker. So a run that stopped cannot be told from one that finished
+    and that a person then undid by hand: a close repeated with the
+    same reason file, after a person reopened the Issue in GitHub's own
+    interface, closes it again without a second comment. Help says so.
 
-  So no Verb posts its comment twice, and a comment Verb run twice in a
-  row with the same file posts once.
+  So a stopped call that is run again posts no second comment, unless
+  something marked was written to the Issue in between; then the call is
+  new, is checked as new, and posts again.
 
 | Verb | Requests, in order | What it guarantees and refuses |
 |---|---|---|
@@ -390,10 +420,10 @@ identity's token. Three rules hold for every Verb.
 | `issue show` | one GraphQL read per call for the Issues named, with labels, board item, parent, sub-issues, both link types, assignees, and comments | the Issue as the grammar lists it, plus its assignees and a list of problems (below) |
 | `issue list` | one GraphQL read per 100 Issues, each with its latest comments | filters by label on GitHub's side and by everything else in ghw; see [Claims](#claims) for what a claim costs |
 | `issue search` | one GraphQL `search`, every line in it, bounded to `<repo>` and to Issues | titles, descriptions, and comments; at most 20 lines a call and 50 hits; a line is words of letters and digits, with `_`, `.`, `-`, and `/` allowed inside a word, and anything else is refused: a colon, a quote, a parenthesis, a leading `-`, and a bare `AND`, `OR`, or `NOT`; shows the matching lines of the title and description, and says when the match was only in a comment |
-| `issue create` | look for an earlier run; create with the kind label, declared labels, and (no board) state and priority labels; add each blocker; set the parent; (board) add the item, set `Status` and `Priority` | refuses a missing required label, an undeclared label, a closed state; the description carries the filer's marker; blockers come before the board so that the Issue is never listed as ready work it is not |
+| `issue create` | look for an earlier run; create with the kind label, declared labels, and (no board) state and priority labels; add each blocker; set the parent; (board) add the item, set `Status` and `Priority` | refuses a missing required label, an undeclared label, a closed state; the description carries the filer's marker; blockers come straight after the creation, so the time in which the Issue is listed as ready work it is not is as short as it can be |
 | `issue comment add` | look for an earlier run; post | carries the marker |
 | `issue comment edit`, `delete` | read the comment; edit or delete | refuses a comment whose `issue_url` is not `<issue>`'s, one written for another Verb, and (without `any`) one the caller did not write |
-| `issue claim` | read the Issue and its markers; post the claim; read again; set the state; assign | refuses a closed Issue (exit `2`); see [Claims](#claims) |
+| `issue claim` | read the Issue and its markers; post the claim; read again; set the state; assign | refuses a closed Issue (exit `2`); posts no comment when the caller already holds the Issue; see [Claims](#claims) |
 | `issue release` | post the note; set the state; unassign | only the caller's own claim; `any release` ends another's, and does nothing and succeeds when nobody holds the Issue |
 | `issue move` | post the note; set the state | `Status` on the board, or the state label swapped |
 | `issue edit title` | one update | unmarked |
@@ -405,9 +435,9 @@ identity's token. Three rules hold for every Verb.
 | `issue parent create` | as `issue create`; then one request per child | the key makes a re-run reuse the parent it filed |
 | `issue close` | post the reason; set the `close-reason:` label and (no board) remove the state label; close with the nearest reason; (board) set `Status` to the closed state | refuses `duplicate` and `superseded` where the schema declares them; on an Issue closed outside ghw it records the Close Reason and the reason |
 | `issue reopen` | post the reason; reopen; remove the `close-reason:` label; undo a duplicate mark; set the state | more authority than a close is the rule set's to give, not the Verb's |
-| `issue duplicate` | post the reason; close as `DUPLICATE` with the canonical Issue; label; board | the link is GitHub's own |
-| `issue supersede` | post the reason naming the successor; close as `not_planned`; label; board | GitHub has no such link, so the comment is the link |
-| `issue merge` | rewrite the survivor's description; `issue duplicate`'s steps for each other Issue, with a reason ghw writes | checks every Issue it touches |
+| `issue duplicate` | `issue close`'s steps, closing as `DUPLICATE` with the canonical Issue | the link is GitHub's own |
+| `issue supersede` | `issue close`'s steps, closing as `not_planned`, with a reason that names the successor | GitHub has no such link, so the comment is the link |
+| `issue merge` | rewrite the survivor's description, which keeps its marker; `issue duplicate`'s steps for each other Issue, with a reason ghw writes | checks every Issue it touches; the rewrite is the same on a re-run |
 | `issue human-input request` | post the note; add `human`; set the state | the note ends the caller's claim if it holds one, and never another's |
 | `issue human-input clear` | one request | unmarked |
 | `issue delete` | one GraphQL mutation | refuses (exit `4`) when GitHub says the identity may not delete, and says who can |
@@ -452,17 +482,27 @@ assignee on a forge").
   comments in the same request that lists it. It looks further back only
   for an Issue that has more comments and no claim-ending marker among
   those 30, since an earlier claim may lie outside them. A list of 100
-  Issues is one request, of about 31 points out of 5,000 an hour by
-  GitHub's published formula (not measured). `--claimed=` and
-  `--ready=yes` therefore cost no request per Issue in the ordinary case.
+  Issues is one request. GitHub's published formula charges by the
+  connections a query asks for and not by the comments returned, which
+  puts it at a few points of the 5,000 an hour; that is a reading of the
+  formula and has not been measured. `--claimed=` and `--ready=yes`
+  therefore cost no request per Issue in the ordinary case.
 - **Assignees are routing** and hold nothing, as the use-issues proposal
   decided. ghw reports them in `issue show` and `issue list`, and
   `issue claim` warns when the Issue is assigned to an account other than
   the identity's, because a person claims by assigning themselves and the
   agent should see that before it starts. A claim assigns the identity's
-  account only when nobody is assigned, records in its marker that it did,
-  and the release that ends it unassigns only then. Ready work ignores
-  assignees, as on every platform.
+  account only when nobody is assigned. Its marker, written first,
+  records that nobody was and that the claim will assign; the release
+  that ends it unassigns only then. Two limits follow, and help states
+  them. A person who assigns that same account by hand between the
+  claim's read and its release loses the assignment at the release,
+  which matters only for an identity that is the person's own login. And
+  a release that stops before its last step, and is then overtaken by
+  another Actor's claim, leaves its assignment behind: the reads report
+  it as a problem, and the next claim on an Issue nobody holds removes an
+  assignment that an ended claim's marker says it made. Ready work
+  ignores assignees, as on every platform.
 
 Rejected: a `claimed` Stand-in Label as an index (ADR 0033 gives Stand-in
 Labels to the schema's values and the waiting mark, and the comment read
@@ -485,7 +525,8 @@ carries a `problems` list, empty when all is well:
 | closed, with a state label, or a board `Status` that is an open state | "recorded as open while closed" |
 | two kind or two priority labels, or none | the value null; the labels named |
 | on the board with a `Status` or `Priority` the schema does not declare | the option's name; "not declared" |
-| a board is linked, and the Issue carries a `state:` or `priority:` label | the board's value, or the label's where the board has none; "recorded in a label on a repo with a board" |
+| a board is linked, and the Issue carries a `state:` or `priority:` label that disagrees with the board, or the board has no value | the board's value, or the label's where the board has none; "recorded in a label on a repo with a board" |
+| assigned to an account by a claim that has since ended | the assignee; "left by an ended claim" |
 | a Stand-in Label for a value the schema no longer declares | the value null; the label named |
 
 A Verb that sets a value repairs it: a state swap leaves exactly one
@@ -580,13 +621,13 @@ ratifies. The Issues below that build on one of them wait on it.
 |---|---|---|---|---|
 | 1 | Whether to create a board | `tracker apply` adds a missing "board, fields, and options" | a Verb of its own, `tracker board create <where>`, graded a change; bdw and fjw omit it; it joins "Names that needed judgement" | an owner who runs `tracker apply` to fix a label's colour on a repo with no board would otherwise get a board, and the repo's state and priority would move to it |
 | 2 | What `tracker apply` does to a board | adds it where missing | never creates one; on a linked board, adds fields and options and carries over what Issues still hold only in labels | a board linked by hand, or a creation that stopped half way, leaves Issues whose state is only in a label |
-| 3 | Which schema `tracker plan` reads | the default branch's | a flag, `--schema-ref=<branch>`, on `plan` alone | an owner editing `TRACKER.md` on a branch wants to see the labels and Issues it would touch before merging |
-| 4 | Where a removed option's Issues go | `tracker prune` removes undeclared options "after moving their Issues" | a closed Issue moves to the closed state; `prune` refuses (exit `2`) while any other Issue holds the option | a schema that drops `Needs Eng Design` has five open Issues there; no rule can say which state each belongs in, so someone judges each move |
+| 3 | Which schema `tracker plan` reads | the default branch's | a flag, `--schema-ref=<branch>`, on `plan` alone; a flag passes the grammar's rule here because it says where a read reads, adds no step, and leaves a rule nothing to pin | an owner editing `TRACKER.md` on a branch wants to see the labels and Issues it would touch before merging |
+| 4 | Where a removed option's Issues go | `tracker prune` removes undeclared options "after moving their Issues" | a closed Issue moves to the closed state; `prune` refuses (exit `2`) while any other item holds the option: an open Issue, a draft, or a pull request | a schema that drops `Needs Eng Design` has five open Issues there; no rule can say which state each belongs in, so someone judges each move |
 | 5 | What `tracker prune` deletes | undeclared labels and options | also the `state:` and `priority:` labels a board has taken over from, and the Stand-in Labels of dropped values, each only once no Issue would lose a value | after a board is created, 12 `state:` labels are left that nothing reads |
 | 6 | Which board | left to the Wrapper's scoping | the one linked board; several linked is refused (exit `2`), and no argument chooses | a repo linked to a team board and a roadmap board: a flag or a file choosing one is a second source for where state lives |
 | 7 | What a read returns | the fields the grammar lists | also the assignees, and a list of problems | an Issue closed by a merged pull request has no Close Reason; the row says so, where a null alone would read as a ghw fault |
 | 8 | How a Stand-in Label is named | the grammar fixes `human` only | `<what>:<token>` for every Wrapper, from one shared function | bdw and ghw would otherwise each derive `close-reason:duplicate` in their own code, and drift |
-| 9 | ghw's cells in "What differs by platform" | claim: listing costs a read per Issue; release: "removes the claim"; `relates-to` "once confirmed"; search's "rate limit sets the cap on lines" | claim: read again after posting, earliest stands, never expires, no read per Issue; release: a comment ends the claim; `relates-to` confirmed; search through GraphQL, covering comments | the live check of 2027-01-01 ([above](#what-was-checked-live)) |
+| 9 | ghw's cells in "What differs by platform" | claim: listing costs a read per Issue; release: "removes the claim"; `relates-to` "once confirmed"; search's "rate limit sets the cap on lines"; `tracker`: "labels and the linked board" | claim: read again after posting, earliest stands, never expires, no read per Issue; release: a comment ends the claim; `relates-to` confirmed; search through GraphQL, covering comments; `tracker`: labels and the one linked board, with the Verb that creates it | the live check of 2027-01-01 ([above](#what-was-checked-live)) |
 
 fjw's cells for `issue claim` and `issue release` read "as ghw", so
 change 9 touches them; what they become is fjw's scoping's to say
@@ -600,22 +641,25 @@ document's.
 
 ## What ghw needs from shared code
 
-All of it lands on `main` before the ghw Issue that uses it. The second
-row is built by the first Wrapper to reach it, which may be ghw; this
-scoping's answer to its open question is one shared module, since three
-Wrappers must print the same errors to the character.
+The first row is shipped
+([the grammar's design](../verb-grammar/design.md)). The rest lands on
+`main` before the ghw Issue that uses it. The second row is built by the
+first Wrapper to reach it, which may be ghw; this scoping's answer to its
+open question is one shared module, since three Wrappers must print the
+same errors to the character.
 
 | Shared code | Issue | First ghw Issue that needs it |
 |---|---|---|
-| The Verb table, its test, the token function, the argument parser | `agent-tooling-u9n.29` | `agent-tooling-fyxo.2` |
+| The Verb table, its test, the token function, the argument parser | `agent-tooling-u9n.29`, shipped | `agent-tooling-fyxo.2` |
 | Dispatch to a Verb, usage errors, and help pages from the table | `agent-tooling-u9n.32` | `agent-tooling-fyxo.2` |
 | One reader for the TOML subset with tables | `agent-tooling-u9n.35` | `agent-tooling-fyxo.3` |
 | Writing and reading the Actor ID marker, and the key | `agent-tooling-u9n.33` | `agent-tooling-fyxo.8` |
 | Who holds a claim on a forge, and whether an Actor ID is the fallback that sessions share | `agent-tooling-u9n.34` | `agent-tooling-fyxo.8` |
-| The ratified changes to the grammar in the table, with the Stand-in Label's name | `agent-tooling-u9n.36` | `agent-tooling-fyxo.5` |
+| The ratified changes to the grammar in the table, with the Stand-in Label's name | `agent-tooling-u9n.36` | `agent-tooling-fyxo.4` |
 
-The last four were filed from this scoping's note on
-`agent-tooling-u9n.29`.
+Rows two to five were filed by the session that built the first, from
+this scoping's note on it. The last was filed after this scoping's
+review.
 
 ## Rollout
 
@@ -646,10 +690,15 @@ The last four were filed from this scoping's note on
   bare Kind Label that is gone. So a repo moves in one sitting: its owner
   registers its identities, a session regenerates its rules from the rule
   set, and the owner approves `tracker apply`. Before that only the old
-  Verbs are used on the repo, and after it only the new. The old
-  executables refuse on a repo that carries a new-form Stand-in Label,
-  and name `ghw help`. On the machine the two sets stay installed side by
-  side until every consumer has moved.
+  Verbs are used on the repo, and after it only the new. What holds a
+  session to that is the repo's rules: the regenerated set grants the
+  new Verbs and no longer the old executables. `ghw-label-sync`, the one
+  old executable whose write would undo the move, also refuses on a
+  moved repo and names `ghw help`; how it tells one, without taking a
+  repo that already uses `kind:` or `priority:` labels of its own for
+  moved, is for the build to settle (`agent-tooling-fyxo.23`). On the
+  machine the two sets stay installed side by side until every consumer
+  has moved.
 - **The platform's change to `main`** carries the Verbs, the rule set,
   the skills' spellings (`create-issue`, `work-issue`, `triage-issues`,
   and `skills/setup-issue-tracker/github.md` name the new Verbs), and the
@@ -657,8 +706,8 @@ The last four were filed from this scoping's note on
   - **The epic asks for a different order:** "every consumer's rules
     regenerated before use-github's issue text shrinks to a pointer". A
     session in a repo that has not moved would otherwise be taught Verbs
-    its rules do not grant. This run's brief has the platform's change
-    carry the skills.
+    its rules do not grant. The tech lead session's brief for this run
+    has the platform's change carry the skills.
   - **Recommended:** the skills change with the Verbs, and `use-github`
     keeps one short section that says a repo not yet moved uses the old
     executables and lists their spellings. That section goes when the old
@@ -703,6 +752,14 @@ is one session's work and lands as one change into
 `integrate/grammar-ghw`, except the last, which lands on `main` after the
 platform's change and waits on the maintainer.
 
+Only the first builds on the ratified grammar alone. The rest build what
+this document proposes, so `agent-tooling-fyxo.3` and
+`agent-tooling-fyxo.4` are blocked by `agent-tooling-fyxo.1` (this
+scoping), which stays open until the maintainer has ruled. Every later
+Issue waits on one of those two, except the rule set
+(`agent-tooling-fyxo.19`), whose tiers the maintainer reviews in its own
+change.
+
 | Order | Issue | Outcome |
 |---|---|---|
 | 1 | `agent-tooling-fyxo.2` | `ghw` runs as one command with `help`, and refuses what the grammar refuses |
@@ -724,7 +781,7 @@ platform's change and waits on the maintainer.
 | 17 | `agent-tooling-fyxo.18` | `ghw issue human-input` and `issue delete` |
 | 18 | `agent-tooling-fyxo.19` | A canonical Permission rule set for ghw ships with `use-github` |
 | 19 | `agent-tooling-fyxo.20` | The skills name the new Verbs |
-| 20 | `agent-tooling-fyxo.23` | The ghw docs describe the new Verbs, and the old executables point to them and refuse on a moved repo |
+| 20 | `agent-tooling-fyxo.23` | The ghw docs describe the new Verbs, and the old executables point to them |
 | 21 | `agent-tooling-fyxo.21` | The new Verbs pass a live smoke check on a throwaway repo |
 | 22 | `agent-tooling-fyxo.22` | The old issue, label, board, and orient executables are deleted |
 
@@ -770,7 +827,13 @@ Beside the ones under each section:
 - **Deleting the old executables in the platform's change.** Every
   consumer's sessions would fail on their granted commands until their
   rules were regenerated.
+- **Marking a comment as finished by editing it at the end of a run.**
+  It would tell a stopped run from a finished one exactly, and so remove
+  the limit stated under
+  [What each Verb does on GitHub](#what-each-verb-does-on-github). It
+  costs one more write for every Verb that comments, and GitHub would
+  show every comment ghw posts as edited.
 - **Making the changes to the grammar in its body now.** None is
   ratified, and the shared Verb table's test holds the table to the
-  grammar's text, so an edit on this branch would break that test where
-  the two meet.
+  grammar's text, so the text and the table change together, in one
+  change on `main`.

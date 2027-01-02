@@ -644,11 +644,17 @@ The `tracker` group:
 - **`tracker prune` no longer moves open Issues.** Today's text has it
   remove undeclared options "after moving their Issues". Proposed: a
   closed Issue on a removed option moves to the closed state, and the
-  Verb refuses (exit `2`) while any other Issue holds the option, naming
-  each, so that a person or an agent moves it with `issue any move` or
+  Verb refuses (exit `2`) while any other item holds the option (an open
+  Issue, a draft, or a pull request), naming each, so that a person or
+  an agent moves an Issue with `issue any move` or
   `issue any edit priority` and judges the move.
-- **`tracker prune` deletes the Stand-in Labels a board has taken over
-  from,** once every Issue that carries one has its value on the board.
+- **`tracker prune` deletes two more kinds of Stand-in Label:** the ones
+  a board has taken over from, once every Issue that carries one has its
+  value on the board, and the ones for values the Tracker Schema no
+  longer declares, once no Issue carries one.
+- **The fields on a board that the Tracker Schema does not describe:**
+  on ghw, the Wrapper's own `Size` and `Last Triaged` stay and no Verb
+  writes them, and any other is left alone and listed by `tracker plan`.
 - **Which board** is the one board linked to the repo. With several
   linked, a Verb that needs the board refuses (exit `2`), and no
   argument chooses.

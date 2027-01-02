@@ -43,7 +43,7 @@ How and why it works: [design.md](design.md).
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
 | Issue and tracker Verbs on the shared grammar, with Forge identity | planned | the [Verb grammar](../verb-grammar/proposal.md), which fixes the Verbs; `agent-tooling-fyxo` (ghw's issue Verbs) |
-| How those Verbs are built on GitHub: the Forge identity's credential, the Actor ID marker, where each value is recorded, the board's creation, and how a repo moves | proposed | [ghw's proposal](issue-verbs-proposal.md), not yet ratified; `agent-tooling-fyxo.1` (scope that move), and the Issues drafted from it, `agent-tooling-fyxo.2` to `agent-tooling-fyxo.23` |
+| ghw's side of those Verbs: a Forge identity whose credential is `gh`'s, an Actor ID marker people can see, Stand-in Labels named for what they record, a Verb that creates the project board, and each repo's move in one sitting | proposed | [ghw's proposal](issue-verbs-proposal.md), not yet ratified; `agent-tooling-fyxo.1` (scope ghw's move onto the grammar), and the Issues drafted from it, `agent-tooling-fyxo.2` to `agent-tooling-fyxo.23` |
 | `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps
