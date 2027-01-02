@@ -54,6 +54,7 @@ Wrapper's own project documents.
 | ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
 | fjw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-1vr` (fjw's issue Verbs), scoped by `agent-tooling-u9n.25` |
 | The shared Verb table with its test, the token function, and the argument parser | shipped | [design](design.md); `cli/lib/verbs.py`, `cli/lib/tokens.py`, `cli/lib/verb_arguments.py` |
+| One form of usage errors and help pages for every Wrapper, from the shared Verb table | shipped | [design](design.md#running-an-invocation); `cli/lib/verb_command.py`, `cli/lib/verb_help.py` |
 | A Verb that splits one Issue into several | proposed | `agent-tooling-yi0j` (add a split Verb, with the manifest format it needs) |
 
 ### Known gaps
