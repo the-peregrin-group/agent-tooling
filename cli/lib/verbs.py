@@ -10,8 +10,8 @@ is the grammar as data, so that no Wrapper carries a copy that can drift:
                   agreed in the proposal first; verbs_test.py holds the
                   rows to the proposal's own tables.
   WRAPPERS     -- the three Wrappers: what `<where>` stands for on each,
-                  and where its handlers are once it is built on the
-                  grammar.
+                  the skill its refusals name, and where its handlers are
+                  once it is built on the grammar.
   LINK_TYPES   -- the link types `issue link` takes on each Wrapper.
   omission()   -- why a Wrapper omits a Verb its platform cannot do.
   walk()       -- read an invocation: the Verb its leading words name, and
@@ -23,7 +23,8 @@ is the grammar as data, so that no Wrapper carries a copy that can drift:
 
 It touches no tracker, file, or network, prints nothing, and never exits;
 declared() alone imports the module a Wrapper names. lib.verb_arguments
-parses what walk() leaves over.
+parses what walk() leaves over, lib.verb_help lays out help from the
+table, and lib.verb_command runs a whole invocation.
 """
 
 from __future__ import annotations
@@ -54,8 +55,8 @@ SLOT_ORDER = (WHERE, VALUE, ID, FILE)
 
 # A closed-set value is named by the token of the name the repo's Tracker
 # Schema declares (lib.tokens); a link type is the platform's own word.
-_VALUE_SLOTS = frozenset(
-    {"kind", "priority", "state", "close-reason", "link-type", "label"})
+TOKEN_SLOTS = ("kind", "priority", "state", "close-reason", "label")
+_VALUE_SLOTS = frozenset({*TOKEN_SLOTS, "link-type"})
 _ID_SLOTS = frozenset(
     {"issue", "other-issue", "canonical", "successor", "survivor", "other",
      "parent", "comment"})
@@ -70,7 +71,8 @@ class UsageError(Exception):
     help -- the help call to run next, where the message does not already
       say what to write.
 
-    str() is the text a Wrapper prints; the Wrapper adds the skill to load.
+    str() is the text a Wrapper prints; lib.verb_command prints it, and
+    adds the skill to load.
     """
 
     def __init__(self, message: str, usage: Optional[str] = None,
@@ -129,13 +131,36 @@ class Flag:
 class Wrapper:
     """One Wrapper's place in the grammar.
 
+    skill -- the skill that every refusal and help page names.
     where -- the positionals `<where>` stands for on this Wrapper.
     handlers -- the module that holds this Wrapper's handlers, once it is
       built on the grammar (see declared()); None until then.
     """
     name: str
+    skill: str
     where: Tuple[str, ...]
     handlers: Optional[str] = None
+
+    @property
+    def skill_line(self) -> str:
+        """The last line of every refusal and help page."""
+        return f"Agents, load /{self.skill} immediately."
+
+
+@dataclass(frozen=True)
+class Declared:
+    """What a Wrapper built on the grammar declares of itself.
+
+    handlers -- from the name of each Verb it implements to the callable
+      it runs for it (lib.verb_command says how it is called).
+    unbuilt -- from the name of each Verb it has not built yet to the ID
+      of the Issue that builds it.
+    help -- from the name of a Verb or Verb Group ('' for the Wrapper
+      itself) to the Wrapper's own words on its help page.
+    """
+    handlers: Mapping[str, object]
+    unbuilt: Mapping[str, str]
+    help: Mapping[str, str]
 
 
 @dataclass(frozen=True)
@@ -172,6 +197,29 @@ class Verb:
         """True for a Verb that acts only on an Issue (or a comment) that
         is the caller's: a default Verb that has a twin."""
         return self.has_twin
+
+    @property
+    def ownership(self) -> Optional[str]:
+        """What must hold for a Verb that checks ownership to act, in the
+        words of its usage line; on a twin, what its default Verb checks.
+        None for a Verb with no check and no twin."""
+        if not (self.has_twin or self.is_twin):
+            return None
+        names = [slot.name for slot in self.slots]
+        if "comment" in names:
+            return "the caller wrote <comment>"
+        # The Issues whose situation the Verb changes. The others it names
+        # (a parent, a link's far end) are never checked.
+        checked = [slot for slot in self.slots
+                   if slot.name in ("issue", "survivor", "other")]
+        named = " and ".join(f"<{slot.name}>" for slot in checked)
+        if (self.default or self.name) == "issue release":
+            return f"the caller holds the claim on {named}"
+        if any(slot.repeats for slot in checked):
+            return (f"for each {named}, the caller holds the claim on it, or "
+                    f"filed it and nobody else has claimed it")
+        return (f"the caller holds the claim on {named}, or filed it and "
+                f"nobody else has claimed it")
 
     @property
     def refuses_fallback_actor(self) -> bool:
@@ -399,18 +447,18 @@ _BY_NAME: Dict[str, Verb] = {row.name: row for row in VERBS}
 
 WRAPPERS: Dict[str, Wrapper] = {
     "bdw": Wrapper(
-        "bdw",
+        "bdw", skill="use-bd",
         # Beads: the workspace is the current directory's `.beads/`, and
         # the Actor comes from the session.
         where=(),
     ),
     "ghw": Wrapper(
-        "ghw",
+        "ghw", skill="use-github",
         # GitHub: the repo, then the Forge identity the call acts as.
         where=("repo", "identity"),
     ),
     "fjw": Wrapper(
-        "fjw",
+        "fjw", skill="use-forgejo",
         # Forgejo: as ghw.
         where=("repo", "identity"),
     ),
@@ -508,7 +556,8 @@ def _call(wrapper: str, words: Sequence[str]) -> str:
     return " ".join([wrapper, *words])
 
 
-def _help_call(wrapper: str, words: Sequence[str]) -> str:
+def help_call(wrapper: str, words: Sequence[str]) -> str:
+    """The invocation that prints the help page for `words`."""
     return " ".join([wrapper, "help", *words])
 
 
@@ -522,7 +571,7 @@ def _unknown_word(wrapper: str, level: Sequence[str], known: Iterable[str],
     close = difflib.get_close_matches(word, list(known), n=3, cutoff=0.6)
     if close:
         return UsageError(f"{message}; close to it: {', '.join(close)}")
-    return UsageError(message, help=_help_call(wrapper, level))
+    return UsageError(message, help=help_call(wrapper, level))
 
 
 def _checked(wrapper: str, words: Sequence[str]) -> None:
@@ -574,7 +623,7 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
         if reason is None:
             return None
         return UsageError(f"{wrapper} has no `{what.name}`{noun}: {reason}",
-                          help=_help_call(wrapper, taken))
+                          help=help_call(wrapper, taken))
 
     for word in argv:
         if isinstance(node, Verb):
@@ -583,7 +632,7 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
             raise UsageError(
                 f"no flag comes before the Verb: {word!r} is where a word "
                 f"of the Verb's name goes",
-                help=_help_call(wrapper, taken),
+                help=help_call(wrapper, taken),
             )
         if word not in node:
             raise _unknown_word(wrapper, taken, node, word)
@@ -595,7 +644,7 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
                 if taken else f"`{wrapper}` needs a Verb")
         raise (omitted(group, " Verbs")
                or UsageError(f"{what}: it runs nothing",
-                             help=_help_call(wrapper, taken)))
+                             help=help_call(wrapper, taken)))
     refusal = omitted(node, "")
     if refusal is not None:
         raise refusal
@@ -608,7 +657,7 @@ def usage_error(wrapper: str, row: Verb, message: str) -> UsageError:
     for the ones a Verb makes itself (a value that is no token of the
     Tracker Schema, say)."""
     return UsageError(message, usage=row.usage(wrapper),
-                      help=_help_call(wrapper, row.words))
+                      help=help_call(wrapper, row.words))
 
 
 # ---------------------------------------------------------------------------
@@ -664,18 +713,17 @@ def coverage_problems(wrapper: str, handled: Mapping[str, object],
     return problems
 
 
-def declared(wrapper: str) -> Optional[Tuple[Mapping[str, object], Mapping[str, str]]]:
-    """What `wrapper` declares of its own coverage, or None while it is
-    not built on the grammar.
+def declared(wrapper: str) -> Optional[Declared]:
+    """What `wrapper` declares of itself, or None while it is not built on
+    the grammar.
 
     A Wrapper built on the grammar names its handlers module in WRAPPERS.
-    That module holds HANDLERS, a mapping from a Verb's name to the
-    callable the Wrapper runs for it, and may hold UNBUILT, a mapping
-    from the name of a Verb not built yet to the ID of the Issue that
-    builds it.
+    That module holds HANDLERS, and may hold UNBUILT and HELP: the three
+    fields of Declared, in order.
     """
     module_name = WRAPPERS[wrapper].handlers
     if module_name is None:
         return None
     module = importlib.import_module(module_name)
-    return module.HANDLERS, getattr(module, "UNBUILT", {})
+    return Declared(module.HANDLERS, getattr(module, "UNBUILT", {}),
+                    getattr(module, "HELP", {}))

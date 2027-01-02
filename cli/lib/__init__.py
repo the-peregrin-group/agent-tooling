@@ -9,6 +9,8 @@ Modules:
   verbs        -- the shared Verb table of the Verb grammar, and its tree
   verb_arguments -- the grammar's argument parser: flags from positionals
   tokens       -- the token of a Tracker Schema name
+  verb_help    -- the grammar's help pages, laid out from the table
+  verb_command -- runs one invocation of a Wrapper on the grammar
 
 Subpackages:
   github       -- everything that talks to GitHub (the `gh` CLI substrate)
