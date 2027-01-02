@@ -534,11 +534,12 @@ bdw's link types are `blocked-by`, `relates-to`, and `discovered-from`.
   exit 2, with nothing written, naming the link and
   `issue link remove`: taking a link off is more than the Verb's words
   promise. `issue create` refuses two of `--parent=`, `--blocked-by=`,
-  and `--discovered-from=` that name one Issue, and
-  `issue parent create` refuses a `--blocked-by=` or
-  `--discovered-from=` that names an Issue it is putting under the new
-  parent. If the tests show that an Issue takes both links, these checks
-  go.
+  and `--discovered-from=` that name one Issue. If the tests show that an
+  Issue takes both links, these checks go.
+- **`relates-to` reads the same both ways,** so for it a link in either
+  direction is the link: `issue link add` finds it there, exit 0, and
+  `issue link remove` takes it. Whether bd stores it one way is for the
+  tests to say.
 - **Links of other types that exist.** The database holds 10 links of
   bd's type `related`, which is not `relates-to`. `issue show` prints them
   under bd's name, no Verb removes them, and `tracker plan` counts them.
