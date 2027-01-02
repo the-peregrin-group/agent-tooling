@@ -26,7 +26,7 @@ its own project ([installer](../installer/index.md)).
 | Comment on a PR within a pinned head-branch prefix, or any PR under a bare `/` | shipped | `fjw-pr-comment` |
 | Agent conventions for the Verbs | shipped | use-forgejo Skill |
 | Issue and tracker Verbs on the shared grammar, with Forge identity and the PR/issue index guard | planned | the [Verb grammar](../verb-grammar/proposal.md), which fixes the Verbs; `agent-tooling-1vr` (fjw's issue and label Verbs) |
-| How those Verbs are built on Forgejo: the Forge identity and its grant, Stand-in Labels on exclusive scopes, claims, links, search, Branch Issues, and the `tracker` Verbs | proposed | [fjw's proposal](grammar-verbs-proposal.md), not yet ratified; `agent-tooling-u9n.25` (scope those Verbs), and the Issues filed from it, `agent-tooling-1vr.7` to `agent-tooling-1vr.26` |
+| How those Verbs are built on Forgejo: the Forge identity and its grant, Stand-in Labels on exclusive scopes, claims, links, search, Branch Issues, and the `tracker` Verbs | proposed | [fjw's proposal](grammar-verbs-proposal.md), not yet ratified; `agent-tooling-u9n.25` (scope those Verbs), and the Issues filed from it, `agent-tooling-1vr.7` to `agent-tooling-1vr.28` |
 
 ### Known gaps
 
