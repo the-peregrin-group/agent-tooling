@@ -4,7 +4,7 @@ status: wip
 
 # The Verb grammar: proposal
 
-This document captures state as of 2027-01-01. For current state, see
+This document captures state as of 2027-01-02. For current state, see
 [index.md](index.md).
 
 No Wrapper has built this grammar yet. While its status is `wip` this
@@ -170,8 +170,8 @@ What each write carries:
   comments as append-only. `<comment>` is the comment's ID as `issue show`
   prints it. Both refuse a comment that a Wrapper wrote for another Verb
   (a claim, a release or move note, a close reason, a request for a
-  person's input, a link), which would otherwise be a second way to undo
-  that Verb.
+  person's input, a comment that names the Issue this one duplicates or is
+  superseded by), which would otherwise be a second way to undo that Verb.
 - **`issue claim`** makes it visible that the caller is working the Issue,
   and names the Issue State the Issue is worked in. Picking up a Leaf
   Issue to build it is a claim into the state that means work is under
@@ -312,16 +312,16 @@ since the twin also acts on the caller's own Issue.
 
 The Wrapper works out whose Issue it is from the caller's Actor ID, which
 it derives from the session's environment and is never told. On a forge it
-compares that with the Actor ID markers the Wrappers write. Every write a
-forge Wrapper makes carries the marker
-([ADR 0018](../../adr/0018-every-forge-operation-names-its-forge-identity.md),
-every forge operation names its Forge identity). The check reads it on
-claims, on filings, and on comments, which is how `issue comment edit`
-and `delete` tell a comment the caller wrote, and one a Wrapper wrote for
-another Verb. How a write that carries no text (a label, a link, a board
-field) bears the marker is one decision for both forge Wrappers
-(`agent-tooling-u9n.28`, decide how a forge write with no text carries the
-Actor ID).
+compares that with the Actor ID markers the Wrappers write. A forge
+Wrapper marks every comment and description it writes, and leaves every
+other write (a title, a label, a link, a board field, a kind, a priority,
+a parent, a deletion) unmarked, with no comment to stand in for the marker
+([ADR 0035](../../adr/0035-a-forge-write-carries-the-actor-id-only-in-a-comment-or-a-description.md),
+a forge write carries the Actor ID only when it leaves a comment or a
+description). The check loses nothing by that: it reads the marker on
+claims, releases, filings, and comments, which all carry text. The marker
+is also how `issue comment edit` and `delete` tell a comment the caller
+wrote, and one a Wrapper wrote for another Verb.
 
 A Verb that makes the check refuses when the session has only the
 fallback Actor ID that sessions share, and so does `issue claim`: each
