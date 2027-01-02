@@ -210,12 +210,15 @@ class Verb:
             return "the caller wrote <comment>"
         # The Issues whose situation the Verb changes. The others it names
         # (a parent, a link's far end) are never checked.
-        checked = " and ".join(
-            f"each <{slot.name}>" if slot.repeats else f"<{slot.name}>"
-            for slot in self.slots if slot.name in ("issue", "survivor", "other"))
+        checked = [slot for slot in self.slots
+                   if slot.name in ("issue", "survivor", "other")]
+        named = " and ".join(f"<{slot.name}>" for slot in checked)
         if (self.default or self.name) == "issue release":
-            return f"the caller holds the claim on {checked}"
-        return (f"the caller holds the claim on {checked}, or filed it and "
+            return f"the caller holds the claim on {named}"
+        if any(slot.repeats for slot in checked):
+            return (f"for each {named}, the caller holds the claim on it, or "
+                    f"filed it and nobody else has claimed it")
+        return (f"the caller holds the claim on {named}, or filed it and "
                 f"nobody else has claimed it")
 
     @property

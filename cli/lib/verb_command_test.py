@@ -325,6 +325,8 @@ Agents, load /{_SKILL[wrapper]} immediately.
                 "add-only",
             ):
                 self.assertEqual(page.count(f"  {line}\n"), 1)
+            # Its twins are omitted too, so there is no page to point to.
+            self.assertNotIn("Twins", self._page("bdw", "issue", "comment"))
         with _built("ghw"):
             self.assertNotIn("omits", self._page("ghw"))
 
@@ -361,7 +363,7 @@ Agents, load /{_SKILL[wrapper]} immediately.
                                  "issue any move": "Twin words."}):
             close = self._page("ghw", "issue", "any", "close")
             self.assertIn("Default words.", close)
-            self.assertIn("Makes no check. Its default Verb, `ghw issue "
+            self.assertIn("Makes no ownership check. Its default Verb, `ghw issue "
                           "close`, acts only where", close)
             move = self._page("ghw", "issue", "any", "move")
             self.assertIn("Twin words.", move)
@@ -383,7 +385,7 @@ Agents, load /{_SKILL[wrapper]} immediately.
                         ("Acts only where", row.has_twin),
                         (f"Its twin, `{wrapper} issue any "
                          f"{' '.join(row.words[1:])}`", row.has_twin),
-                        ("Makes no check.", row.is_twin),
+                        ("Makes no ownership check.", row.is_twin),
                         ("only the fallback Actor ID",
                          row.has_twin or row.name == "issue claim"),
                         ("Safe to run again", bool(row.steps)),
@@ -407,18 +409,19 @@ Agents, load /{_SKILL[wrapper]} immediately.
                 "token", self._page("bdw", "issue", "list"))
 
     def test_ownership_is_stated_as_the_grammar_gives_it(self):
-        own = ("the caller holds the claim on {}, or filed it and nobody "
-               "else has claimed it.\n")
+        rule = ("the caller holds the claim on {}, or filed it and nobody "
+                "else has claimed it.\n")
+        own, each = rule.format("<issue>"), rule.format("it")
         with _built("ghw"):
             for name, what in (
                 ("release", "the caller holds the claim on <issue>.\n"),
                 ("comment edit", "the caller wrote <comment>.\n"),
                 ("comment delete", "the caller wrote <comment>.\n"),
-                ("link add", own.format("<issue>")),
-                ("parent set", own.format("<issue>")),
-                ("parent create", own.format("each <issue>")),
-                ("duplicate", own.format("<issue>")),
-                ("merge", own.format("<survivor> and each <other>")),
+                ("link add", own),
+                ("parent set", own),
+                ("parent create", f"for each <issue>, {each}"),
+                ("duplicate", own),
+                ("merge", f"for each <survivor> and <other>, {each}"),
             ):
                 for words in (f"issue {name}", f"issue any {name}"):
                     with self.subTest(verb=words):

@@ -15,7 +15,7 @@ on the grammar uses them, so none carries a copy that can drift:
 | `tokens.py` | The token function: the one spelling of a Tracker Schema name in a command |
 | `verb_arguments.py` | The argument parser: it tells a flag from a positional |
 | `verb_help.py` | Help: it lays out each page from the table, around the Wrapper's own words |
-| `verb_command.py` | The runner: it takes one invocation from its words to its exit code, and prints every refusal |
+| `verb_command.py` | The runner: it takes one invocation from its words to its exit code, and prints every usage error |
 
 The first four are data and pure functions. They touch no tracker, file,
 or network, print nothing, and never exit; the one thing they load is the
@@ -133,10 +133,10 @@ Agents, load /use-bd immediately.
 ```
 
 A handler makes one by raising `Call.usage_error`, and need not convert a
-token that names nothing (`tokens.TokenError`) or a file outside the
-staging directories (`staging.StagingPathError`): the runner does. It
-validates a file with `staging.validate_staging_path`, which raises, and
-not with the helpers there that print a refusal of their own and exit.
+token that names nothing (`tokens.TokenError`) or a file it cannot use
+(`staging.StagingPathError`): the runner does. It reads a file with
+`staging.staged_text`, which raises, and not with the helpers there that
+print a refusal of their own and exit.
 
 The usage line is there once a Verb was reached, and the help line
 wherever the message does not already offer a close word. The last line

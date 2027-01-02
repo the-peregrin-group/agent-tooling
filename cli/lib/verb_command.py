@@ -41,8 +41,9 @@ class Call:
     A handler takes one Call and returns the exit code, or None when the
     Verb did what it was asked. It raises usage_error() for a call the
     caller must change, and may let a lib.tokens.TokenError or a
-    lib.staging.StagingPathError pass: each becomes that refusal. One handler can serve a default Verb and its twin:
-    `verb.checks_ownership` tells them apart.
+    lib.staging.StagingPathError pass: each becomes that refusal. One
+    handler can serve a default Verb and its twin: `verb.checks_ownership`
+    tells them apart.
     """
     wrapper: str
     verb: Verb

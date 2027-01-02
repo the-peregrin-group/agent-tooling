@@ -185,7 +185,7 @@ def _ownership(wrapper: str, row: Verb) -> List[str]:
         lines.append(f"Acts only where {row.ownership}.")
         lines.append(f"Its twin, `{twin}`, makes no such check.")
     if row.is_twin:
-        lines.append(f"Makes no check. Its default Verb, `{wrapper} "
+        lines.append(f"Makes no ownership check. Its default Verb, `{wrapper} "
                      f"{row.default}`, acts only where {row.ownership}.")
     if row.refuses_fallback_actor:
         lines.append("Refuses a session that has only the fallback Actor ID.")

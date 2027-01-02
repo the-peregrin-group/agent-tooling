@@ -23,6 +23,7 @@ from lib.staging import (
     read_body,
     read_staged_body,
     resolve_staging_path,
+    staged_text,
     validate_staging_path,
 )
 
@@ -155,6 +156,19 @@ class ReadStagedBodyTest(unittest.TestCase):
             read_staged_body(str(body))
         self.assertEqual(caught.exception.code, 2)
         self.assertIn("not valid UTF-8", stderr.getvalue())
+
+    def test_staged_text_raises_every_refusal_and_never_exits(self):
+        body = self.scratch / "body.md"
+        body.write_text("héllo", encoding="utf-8")
+        self.assertEqual(staged_text(str(body)), "héllo")
+        binary = self.scratch / "binary.md"
+        binary.write_bytes(b"\xff\xfe not text")
+        for path, why in ((binary, "title file .*not valid UTF-8"),
+                          (self.scratch / "none.md", "does not exist"),
+                          ("/etc/hosts", "outside the staging directories")):
+            with self.subTest(path=path), \
+                    self.assertRaisesRegex(StagingPathError, why):
+                staged_text(str(path), description="title file")
 
     def test_read_body_reuses_a_resolved_path_without_revalidating(self):
         # For callers that need the path *and* the text (gitw-commit
