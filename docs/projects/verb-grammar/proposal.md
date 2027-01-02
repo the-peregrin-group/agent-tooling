@@ -435,12 +435,11 @@ a board option, or a Stand-in Label
 error, since a prefix rule starts at the Wrapper Keywords.
 
 The general rule that a Wrapper refuses what its usage line does not define
-is the [Argument contract](../../index.md#argument-contract). It describes
-the Wrappers as shipped, none of which has an optional flag: it has a
-required slot take a flag-shaped token as its value, and a tail refuse
-one. It changes to the rule above with the first Verb that ships a flag,
-which is part of the shared code this grammar needs
-([Keeping it true](#keeping-it-true)).
+is the [Argument contract](../../index.md#argument-contract). It states
+the rule above for the Verbs of this grammar, which parse with one shared
+parser ([Keeping it true](#keeping-it-true)), beside the rule of the Verbs
+shipped before it, which parse their own arguments: there a required slot
+takes a flag-shaped token as its value, and a tail refuses one.
 
 ## Compound Verbs
 
@@ -601,10 +600,11 @@ obvious:
 
 One shared table of Verbs lives in code, with a test that every Wrapper
 implements each row or omits it with a reason. A new Verb is a new row,
-agreed in this document first. One shared function turns a Tracker Schema
-name into its token, and one shared parser tells a flag from a positional.
-None of it is built (`agent-tooling-u9n.29`, build the shared Verb table, its
-test, the token function, and the argument parser).
+agreed in this document first: a second test holds the table to the Verb
+tables above, so a change to either without the other fails. One shared
+function turns a Tracker Schema name into its token, and one shared parser
+tells a flag from a positional. The [design](design.md) says where each
+lives and how a Wrapper joins.
 
 ## Alternatives ruled out
 

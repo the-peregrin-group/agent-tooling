@@ -13,14 +13,19 @@ everywhere, and an agent that knows one Wrapper knows the others.
 It covers `help`, `orient`, the `issue` Verb Group, and the `tracker` Verb
 Group. Pull request and git Verbs are outside it (`agent-tooling-u21p`).
 
-The grammar is a contract, not code. [proposal.md](proposal.md) is the
-contract, a proposal revised in place until a Wrapper is built on it: the
-shape of an invocation, every Verb with its usage line and what it
-carries, the rules on arguments and flags, and how a Wrapper may differ.
-Each Wrapper's own project says what it has built of it. It was checked
-on paper in the [2026-12-31 paper checks](2026-12-31-paper-checks.md);
-their [addendum](2027-01-01-paper-checks-addendum.md) says how far they
-still hold.
+The grammar is a contract. [proposal.md](proposal.md) is the contract, a
+proposal revised in place until a Wrapper is built on it: the shape of an
+invocation, every Verb with its usage line and what it carries, the rules
+on arguments and flags, and how a Wrapper may differ. It was checked on
+paper in the [2026-12-31 paper checks](2026-12-31-paper-checks.md); their
+[addendum](2027-01-01-paper-checks-addendum.md) says how far they still
+hold.
+
+Shared code holds the Wrappers to it, so that none carries a copy of the
+grammar that can drift: one table of every Verb, one function that turns a
+Tracker Schema name into its token, and one parser that tells a flag from
+a positional ([design.md](design.md)). Each Wrapper's own project says
+what it has built on them.
 
 The decisions behind it:
 [ADR 0028](../../adr/0028-each-wrapper-is-one-command-whose-words-name-the-operation.md)
@@ -49,11 +54,14 @@ Wrapper's own project documents.
 | bdw's Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-84n3` (the bdw rebuild), scoped by `agent-tooling-84n3.1` |
 | ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
 | fjw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-1vr` (fjw's issue Verbs), scoped by `agent-tooling-u9n.25` |
-| The shared Verb table with its test, the token function, and the argument parser | planned | [proposal](proposal.md#keeping-it-true); `agent-tooling-u9n.29` |
+| The shared Verb table with its test, the token function, and the argument parser | shipped | [design](design.md); `cli/lib/verbs.py`, `cli/lib/tokens.py`, `cli/lib/verb_arguments.py` |
 | A Verb that splits one Issue into several | proposed | `agent-tooling-yi0j` (add a split Verb, with the manifest format it needs) |
 
 ### Known gaps
 
-None: nothing has shipped. What each Wrapper lacks is in its own Known
-gaps ([bdw](../bdw/index.md), [ghw](../ghw/index.md),
-[fjw](../fjw/index.md)).
+- Reading a Tracker Schema does not report two names that share a token,
+  or a name whose token is empty, though the grammar calls both problems
+  in the schema (`agent-tooling-u9n.31`).
+
+What each Wrapper lacks is in its own Known gaps
+([bdw](../bdw/index.md), [ghw](../ghw/index.md), [fjw](../fjw/index.md)).

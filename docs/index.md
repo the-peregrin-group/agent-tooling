@@ -27,9 +27,10 @@ projects, which lives under `docs/audits/`.
   [design](projects/installer/design.md).
 - [verb-grammar](projects/verb-grammar/index.md): the one grammar for
   issue Verbs that bdw, ghw, and fjw are to be built on; its
-  [proposal](projects/verb-grammar/proposal.md) is the contract, and the
-  dated paper checks record what it was tested against before any Wrapper
-  was built on it.
+  [proposal](projects/verb-grammar/proposal.md) is the contract, its
+  [design](projects/verb-grammar/design.md) covers the shared code that
+  holds the Wrappers to it, and the dated paper checks record what it was
+  tested against before any Wrapper was built on it.
 
 ### Tracking work
 
@@ -152,8 +153,56 @@ codes it actually exits with.
 
 A Wrapper accepts exactly the arguments its usage line defines. A
 surplus positional is a usage error, exit `2`, and so is a flag-shaped
-token (one beginning with `-`) anywhere the usage line has no required
-slot for it:
+token (one beginning with `-`) anywhere the usage line does not define
+it.
+
+The reason is the Permission system. A rule may put its wildcard in the
+middle (`Bash(foo bar * baz)`), and that rule matches
+`foo bar x baz --something-dangerous` too. Such a rule is only as tight
+as the Wrapper's own grammar: a Wrapper that ignored or absorbed the
+trailing token would run a command the rule's author never meant to
+grant. Rejecting what the usage line does not define is therefore a
+security property, not a nicety.
+
+Two parsers keep the contract. They differ in one thing: whether a
+required slot may take a flag-shaped token as its value.
+
+### Verbs on the Verb grammar
+
+A Verb of the [Verb grammar](projects/verb-grammar/index.md) parses its
+arguments with the one shared parser (`cli/lib/verb_arguments.py`), by the
+grammar's rule
+([Arguments and flags](projects/verb-grammar/proposal.md#arguments-and-flags)):
+
+- **Positionals, then flags.** Every required argument is a positional,
+  and every optional one is a flag, written `--name=value` as one token.
+  Everything before the first token that begins with `--` is a
+  positional, and everything from it on must be a flag the Verb defines.
+- **No value begins with `-`.** A positional that does is refused,
+  whichever slot it falls in, so a required slot never takes a
+  flag-shaped token. A file whose name begins with `-` is spelled
+  `./-name`. A flag's value, after the `=`, is the Verb's to validate.
+- **Exact count.** The positionals number what the usage line says, and
+  none is optional. Where a Verb takes a list and then a file, the last
+  positional is the file and the list is what comes before it, so a flag
+  never ends the list early.
+- **Defined flags only.** Refused: a flag the Verb does not define, a
+  flag with no value, a second use of a flag that is not repeatable, a
+  value outside a flag's closed set, and `--help`, which points to the
+  Wrapper's `help` Verb. A flag the Wrapper's platform cannot honour is
+  refused with the reason, never ignored.
+- **The Verb's words first.** A flag before the words that name the Verb
+  is refused, since a prefix rule starts at those words.
+
+The parser settles shape only. Each Verb validates its values on their
+own terms: a closed-set value is the
+[token](projects/verb-grammar/design.md#the-token-function) of a name the
+repo's Tracker Schema declares, and a file is one in a staging directory.
+
+### Hand-parsed Verbs
+
+The `gitw-*`, `ghw-*`, and `fjw-*` executables and `tooling-install`
+each parse their own arguments:
 
 - **Fixed arity.** A Verb checks its argument count exactly, before it
   reads a roster, a forge, or an Install Target, so one extra token,
@@ -177,25 +226,22 @@ slot for it:
   `ghw-issue-close`'s comment file refuses a flag-shaped path at parse
   time (spell such a path `./-name`).
 
-The reason is the Permission system. A rule may put its wildcard in the
-middle (`Bash(foo bar * baz)`), and that rule matches
-`foo bar x baz --something-dangerous` too. Such a rule is only as tight
-as the Wrapper's own grammar: a Wrapper that ignored or absorbed the
-trailing token would run a command the rule's author never meant to
-grant. Rejecting what the usage line does not define is therefore a
-security property, not a nicety.
+### What pins it
 
-The contract covers the `gitw-*`, `ghw-*`, and `fjw-*` Verbs and
-`tooling-install`, and each Verb's test file pins it with a surplus
-positional and an unrecognized flag (the shared case for the `gitw-*`,
-`ghw-*`, and `fjw-*` Verbs lives in `cli/ghw_test_support.py`;
-`tooling-install`'s cases are in `cli/lib/install_test.py`). `bdw` is outside it today: it passes its
-arguments to `bd`, whose own parser owns the refusal. It comes under the
-contract when the rebuild (`agent-tooling-84n3`) gives it only Verbs of
-its own
+The shared parser is pinned against every row of the shared Verb table,
+on every Wrapper, in `cli/lib/verb_arguments_test.py`. Each hand-parsed
+Verb's test file pins it with a surplus positional and an unrecognized
+flag (the shared case for the `gitw-*`, `ghw-*`, and `fjw-*` Verbs lives
+in `cli/ghw_test_support.py`; `tooling-install`'s cases are in
+`cli/lib/install_test.py`).
+
+`bdw` is outside the contract today: it passes its arguments to `bd`,
+whose own parser owns the refusal. It comes under the contract, through
+the shared parser, when the rebuild (`agent-tooling-84n3`) gives it only
+Verbs of its own
 ([ADR 0030](adr/0030-bdw-offers-only-its-own-verbs.md), bdw offers only
-its own Verbs). The `triage-*`
-reference wrappers have not been audited against it.
+its own Verbs). The `triage-*` reference wrappers have not been audited
+against it.
 
 ## Path layout
 
