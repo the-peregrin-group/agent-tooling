@@ -356,8 +356,8 @@ forge states the rule and declares no label.
 
 No forge Wrapper does this yet. For fjw, building it is scoped with its
 issue Verbs (`agent-tooling-u9n.25`, scope fjw's issue Verbs). For ghw it
-is planned in [ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded),
-which also names the labels (`agent-tooling-fyxo.5`, ghw's tracker Verbs
+is proposed in [ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded),
+not yet ratified, which also names the labels (`agent-tooling-fyxo.5`, ghw's tracker Verbs
 create the Stand-in Labels). Until then a forge repo
 with no board records no state beyond open and closed, which is a Known
 gap in [index.md](index.md).
@@ -380,9 +380,10 @@ match, since GitHub has three values and none for `superseded`. On Beads
 the reason file still goes into Beads' free-text close reason, which is
 all Beads has, and the label adds the structured Close Reason.
 
-No Wrapper does this yet. For ghw it is planned
+No Wrapper does this yet. For ghw it is proposed
 (`agent-tooling-fyxo.14`, ghw's close and reopen carry the Close Reason;
-[ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded));
+[ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded),
+not yet ratified);
 for the others, building it is scoped with each Wrapper's issue Verbs:
 `agent-tooling-u9n.25` for fjw, and `agent-tooling-84n3.1` (scope the bdw
 rebuild) for bdw. Today a close
@@ -485,9 +486,11 @@ keyword is GitHub's documented form.
   Skill teaches only the moves a claim, a release, a close, and a reopen
   make.
 - **The claim protocol on a forge.** A claim on GitHub is a plain comment
-  until `ghw` has the Verb (`agent-tooling-fyxo`, ghw issue Verbs on the
-  shared grammar). The lease, the Actor ID, and the assignee's role are
-  designed with that Verb, not ahead of it.
+  until `ghw` has the Verb (`agent-tooling-fyxo.13`, ghw's claim, release,
+  and move). Who holds an Issue, what a claim costs to list, and the
+  assignee's role are proposed in
+  [ghw's proposal](../ghw/issue-verbs-proposal.md#claims), which is not
+  yet ratified.
 
 ## triage-issues
 

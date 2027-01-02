@@ -42,7 +42,8 @@ How and why it works: [design.md](design.md).
 | GitHub mechanics of a triage pass: bulk reads and bounded unattended writes | shipped | `triage-*` scripts |
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
-| Issue and tracker Verbs on the shared grammar, with Forge identity | planned | [ghw's proposal](issue-verbs-proposal.md), which builds to the [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), built by its children `agent-tooling-fyxo.2` to `agent-tooling-fyxo.22` in the order the proposal lists |
+| Issue and tracker Verbs on the shared grammar, with Forge identity | planned | the [Verb grammar](../verb-grammar/proposal.md), which fixes the Verbs; `agent-tooling-fyxo` (ghw's issue Verbs) |
+| How those Verbs are built on GitHub: the Forge identity's credential, the Actor ID marker, where each value is recorded, the board's creation, and how a repo moves | proposed | [ghw's proposal](issue-verbs-proposal.md), not yet ratified; `agent-tooling-fyxo.1` (scope that move), and the Issues drafted from it, `agent-tooling-fyxo.2` to `agent-tooling-fyxo.23` |
 | `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps

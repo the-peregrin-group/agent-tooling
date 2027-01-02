@@ -4,7 +4,7 @@ status: wip
 
 # The Verb grammar: proposal
 
-This document captures state as of 2027-01-01. For current state, see
+This document captures state as of 2027-01-02. For current state, see
 [index.md](index.md).
 
 No Wrapper has built this grammar yet. While its status is `wip` this
@@ -347,43 +347,24 @@ and "filed by the caller" holds only within the session that filed.
 | `tracker plan` | `tracker plan <where>` | read |
 | `tracker apply` | `tracker apply <where>` | change |
 | `tracker prune` | `tracker prune <where>` | destroy |
-| `tracker board create` | `tracker board create <where>` | change |
 
 - `tracker plan` reports every difference between the live tracker and the
-  repo's Tracker Schema, and what `tracker prune` would refuse on.
-  `--schema-ref=<branch>` reads the Tracker Schema from that branch, so an
-  owner sees what a change to it would do before merging it; `apply` and
-  `prune` take no such flag.
+  repo's Tracker Schema.
 - `tracker apply` makes the changes that remove nothing: missing labels,
-  Stand-in Labels, fields, and options, and the colours, descriptions, and
-  order of the ones that exist. It never creates a board. Where a board
-  has come to hold a value that Issues still carry in Stand-in Labels, it
-  puts those Issues on the board with their values.
-- `tracker prune` makes the destructive ones: it deletes undeclared
-  labels, deletes the Stand-in Labels for values a board now holds, and
-  removes undeclared options. It removes nothing until no Issue would lose
-  a value by it.
-- `tracker board create` creates the board the Tracker Schema asks for on
-  a repo that has none. It is a Verb of its own because it changes where
-  the repo records state and priority, which an owner chooses.
+  Stand-in Labels, board, fields, and options, and the colours,
+  descriptions, and order of the ones that exist.
+- `tracker prune` makes the destructive ones: it deletes undeclared labels
+  and removes undeclared options after moving their Issues.
 
 One group serves labels and board alike, so an agent need not know which
 of them a platform has. Each Wrapper applies the schema to what its
-platform has. What a platform's structure needs said beyond `<where>` is
-settled without a flag, since a choice that names where a Verb writes,
-that adds a step, or that a Permission rule might pin is a required
-positional or a Verb of its own:
-
-- **Which board** is not an argument: it is the one board linked to the
-  repo, and with several linked, a Verb that needs the board refuses.
-- **Whether to create one** is `tracker board create`.
-- **Where the Issues of a removed option go** is not an argument either.
-  A closed Issue moves to the closed state; every other Issue is moved
-  first, with `issue any move` or `issue any edit priority`, and
-  `tracker prune` refuses while any is left, naming each.
-
-These three, the new Verb, and the flag were settled when ghw was scoped
-([ghw's proposal](../ghw/issue-verbs-proposal.md#the-tracker-verbs)).
+platform has. What a platform's structure needs said beyond `<where>`
+(which board, whether to create one, where the Issues of a removed option
+go) is defined here when the Wrapper that needs it is scoped, in a form
+the rules below allow. A choice that names where a Verb writes, that adds
+a step, or that a Permission rule might pin is a required positional or a
+Verb of its own, and never a flag. ghw's scoping has proposed its answers
+([Proposed changes](#proposed-changes-not-yet-ratified)).
 
 ## Arguments and flags
 
@@ -558,25 +539,22 @@ guarantees on its platform; the differences that matter are here.
 
 | Verb | bdw (Beads) | ghw (GitHub) | fjw (Forgejo) |
 |---|---|---|---|
-| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is set in its Stand-in Label, in a second write | a comment carrying the Actor ID: not atomic, so the Wrapper reads again after posting and the earliest claim stands; it never expires; listing claims reads each Issue's latest comments in the request that lists it | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue |
-| `issue release` | clears the claim, which returns Beads' status to open, and sets the Stand-in Label of the state named | a comment that ends the claim, which stays in the log, and a move of the Issue | removes the claim and moves the Issue |
+| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is set in its Stand-in Label, in a second write | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
+| `issue release` | clears the claim, which returns Beads' status to open, and sets the Stand-in Label of the state named | removes the claim and moves the Issue | as ghw |
 | `issue move` | the state's Stand-in Label | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
 | `issue comment edit`, `delete` | omitted: comments are add-only | present | present; a comment's ID is unique across the repo |
 | `issue parent` Verbs | Beads' parent and child | sub-issues | omitted: no sub-issues |
-| `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by` and `relates-to`, both GitHub's own links | `blocked-by` |
+| `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by`, and `relates-to` once GitHub's own link of that name is confirmed | `blocked-by` |
 | `issue duplicate`, `supersede` | Beads' own duplicate and supersede links, with the reason in the Issue's log, since Beads' commands take none | duplicate: GitHub's own duplicate link and close reason; supersede: a comment naming the successor, and GitHub's nearest close reason | a comment naming the other Issue |
-| `issue search` | Beads' own query over titles and descriptions | GitHub's search, which also covers comments; one request runs every line | Forgejo's search, which also covers comments |
+| `issue search` | Beads' own query over titles and descriptions | GitHub's search, whose rate limit sets the cap on lines | Forgejo's search, which also covers comments |
 | `issue close` | the Close Reason's Stand-in Label, and the reason text in Beads' own close reason | the Stand-in Label, GitHub's nearest close reason, and `Closed` on a linked board | the Stand-in Label; refused while an open Issue blocks this one, as Forgejo itself refuses it, and so are `issue duplicate`, `supersede`, and `merge` |
 | `issue delete` | Beads' delete, which also rewrites the mentions of the Issue in the Issues linked to it | needs rights that an agent's Forge identity may not have | as ghw, and refuses an ID that names a pull request |
-| `tracker` Verbs | the Issue Kinds Beads must be told of; Beads has no list of labels apart from the ones in use, and its priorities are fixed; `tracker board create` omitted, and `--schema-ref=` refused, since it reads the workspace's own file | labels and the linked board | labels, which Forgejo shares with pull requests; there is no board, so `tracker board create` is omitted |
+| `tracker` Verbs | the Issue Kinds Beads must be told of; Beads has no list of labels apart from the ones in use, and its priorities are fixed | labels and the linked board | labels, which Forgejo shares with pull requests; there is no board |
 
 The cells are from the [2026-12-31 paper checks](2026-12-31-paper-checks.md),
 which also say what each check could not verify. The bdw cells for
 `issue claim`, `issue release`, and `issue move` were changed after them;
-the checks' addendum says what was walked again. The ghw cells for
-`issue claim`, `issue release`, `issue link`, and `issue search` follow
-the read-only check of GitHub's live API made when ghw was scoped
-([ghw's proposal](../ghw/issue-verbs-proposal.md#what-was-checked-live)).
+the checks' addendum says what was walked again.
 
 On Beads an open Issue State is a Stand-in Label because Beads' status
 cannot hold it. A claim sets the status to `in_progress`, and a release or
@@ -630,6 +608,86 @@ to either without the other fails. One shared function turns a Tracker
 Schema name into its token, and one shared parser tells a flag from a
 positional. The [design](design.md) says where each lives and how a
 Wrapper joins.
+
+## Proposed changes, not yet ratified
+
+Scoping ghw found that the grammar above needs the changes below
+([ghw's proposal](../ghw/issue-verbs-proposal.md#changes-to-the-grammar)
+argues each). None is ratified, and none is made in the text above or in
+the shared Verb table. Once the maintainer has ruled on them,
+`agent-tooling-u9n.36` (the grammar and the shared Verb table take the
+changes ghw's scoping proposed) folds the ratified ones into this
+document and the table in one change, and this section goes.
+
+The `tracker` group:
+
+- **A Verb that creates the project board.** Its keywords are
+  `tracker board create` and it takes `<where>` alone. It creates the
+  board the Tracker Schema asks for on a repo that has none, links it,
+  and carries each Issue's state and priority onto it. It is graded a
+  change, and it is a Verb of its own because it changes where the repo
+  records state and priority, which an owner chooses. bdw and fjw omit
+  it: neither platform has a board. It joins "Names that needed
+  judgement": its last word reads as an addition, though the Verb moves
+  where existing Issues' values are recorded. It passes because it sits
+  in the group that changes the tracker's structure, and it removes
+  nothing.
+- **`tracker apply` never creates a board.** Today's text lists the
+  board among what it adds. On a repo that has a linked board it still
+  adds missing fields and options, and it carries onto the board any
+  state or priority that an Issue still holds only in a Stand-in Label.
+- **`tracker plan` takes a flag naming the branch to read the Tracker
+  Schema from,** `--schema-ref=<branch>`, so an owner sees what a change
+  to the schema would do before merging it. `tracker apply` and
+  `tracker prune` take no such flag. Whether bdw honours or refuses it
+  is for bdw's scoping to say.
+- **`tracker prune` no longer moves open Issues.** Today's text has it
+  remove undeclared options "after moving their Issues". Proposed: a
+  closed Issue on a removed option moves to the closed state, and the
+  Verb refuses (exit `2`) while any other Issue holds the option, naming
+  each, so that a person or an agent moves it with `issue any move` or
+  `issue any edit priority` and judges the move.
+- **`tracker prune` deletes the Stand-in Labels a board has taken over
+  from,** once every Issue that carries one has its value on the board.
+- **Which board** is the one board linked to the repo. With several
+  linked, a Verb that needs the board refuses (exit `2`), and no
+  argument chooses.
+
+The reads:
+
+- **`issue show` and `issue list` rows gain two fields:** the Issue's
+  assignees, and a list of problems, which is empty unless the tracker
+  holds the Issue in a way the Tracker Schema does not allow (two state
+  labels, closed with no Close Reason, and the like).
+
+Stand-in Labels:
+
+- **One derivation of a Stand-in Label's name for every Wrapper,** in
+  shared code beside the token function: what the label records, a
+  colon, and the value's token (`state:needs-triage`,
+  `close-reason:duplicate`, `kind:bug`, `priority:p1`). bdw's scoping
+  proposed the first two for Beads and asked whether the forges want
+  the same; ghw does.
+
+The ghw cells of "What differs by platform", from a read-only check of
+GitHub's live API on 2027-01-01:
+
+- **`issue claim`:** not atomic, so the Wrapper reads again after
+  posting and the earliest claim stands; a claim never expires; listing
+  claims reads each Issue's latest comments in the request that lists
+  it, and costs no read per Issue in the ordinary case.
+- **`issue release`:** a comment that ends the claim, which stays in
+  the log, and a move of the Issue.
+- **`issue link` types:** `blocked-by` and `relates-to`, both GitHub's
+  own links. `relates-to` is confirmed.
+- **`issue search`:** GitHub's search through GraphQL, which also
+  covers comments and runs every line in one request, so the rate limit
+  no longer sets the cap on lines.
+- **`tracker` Verbs:** labels and the one linked board, with the Verb
+  above that creates it.
+
+fjw's cells for `issue claim` and `issue release` read "as ghw". What
+they become is for fjw's scoping to say (`agent-tooling-u9n.25`).
 
 ## Alternatives ruled out
 
