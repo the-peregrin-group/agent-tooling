@@ -804,9 +804,12 @@ def _imports_the_shared_table(script: Path, cli: Path = CLI) -> bool:
     the trace would otherwise answer for code it never read."""
     finder = modulefinder.ModuleFinder(path=[str(cli), *sys.path])
     finder.run_script(str(script))
-    # any_missing_maybe() tells a module that is missing from a name taken
-    # from a package that has it (`from lib.github import gh`), which
-    # badmodules alone lists as missing too.
+    # any_missing_maybe() tells a module that is missing from a name a
+    # package defines (`from lib.package import CONSTANT`), which
+    # badmodules alone lists as missing too. Three valid imports still
+    # count as missing, and so fail here loudly: a name a package gets
+    # through a relative `from .x import *`, one its module-level
+    # `__getattr__` serves, and a package importing a name from itself.
     missing, _ = finder.any_missing_maybe()
     unread = sorted(name for name in missing
                     if name == "lib" or name.startswith("lib."))
