@@ -7,7 +7,7 @@ status: wip
 This document captures state as of 2027-01-02. For current state, see
 [index.md](index.md).
 
-No Wrapper has built this grammar yet. While its status is `wip` this
+No Wrapper has built all of this grammar yet. While its status is `wip` this
 proposal is revised in place, and its history is in git.
 
 One grammar for the issue Verbs of every Wrapper. bdw (Beads), ghw (GitHub),

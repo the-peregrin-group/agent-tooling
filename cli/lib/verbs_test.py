@@ -878,12 +878,6 @@ class JoiningTest(unittest.TestCase):
         return (mock.patch.dict(sys.modules, {module.__name__: module}),
                 mock.patch.object(verbs, "WRAPPERS", wrappers))
 
-    def test_no_wrapper_has_joined_yet(self):
-        # Delete this with the first change that puts a Wrapper on the
-        # grammar; it is here so that the skips above are no surprise.
-        for wrapper in verbs.WRAPPERS:
-            self.assertIsNone(verbs.declared(wrapper))
-
     def test_handlers_and_unbuilt_come_from_the_module_the_table_names(self):
         handlers = _without(_implementable("ghw"), "issue merge")
         modules, wrappers = self._built(

@@ -455,7 +455,7 @@ WRAPPERS: Dict[str, Wrapper] = {
     "ghw": Wrapper(
         "ghw", skill="use-github",
         # GitHub: the repo, then the Forge identity the call acts as.
-        where=("repo", "identity"),
+        where=("repo", "identity"), handlers="lib.github.handlers",
     ),
     "fjw": Wrapper(
         "fjw", skill="use-forgejo",

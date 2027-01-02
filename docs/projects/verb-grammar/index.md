@@ -44,9 +44,10 @@ only its own Verbs),
 
 ## Status
 
-No Wrapper implements the grammar yet. Today's Verbs are the separate
-`ghw-*` and `fjw-*` executables and bdw's pass-through to `bd`, which each
-Wrapper's own project documents.
+ghw is built on the grammar, and of its Verbs has only `help`; bdw and
+fjw are not on it yet. The work is still done by the separate `ghw-*` and
+`fjw-*` executables and bdw's pass-through to `bd`, which each Wrapper's
+own project documents.
 
 | Capability | State | Where |
 |---|---|---|

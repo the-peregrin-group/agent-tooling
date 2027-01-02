@@ -1,0 +1,25 @@
+#!/usr/bin/python3
+"""ghw <verb> [<argument>...] -- GitHub, on the shared Verb grammar.
+
+One command whose leading words name the Verb (`ghw issue close`), spelled
+as on every Wrapper (docs/projects/verb-grammar/proposal.md). `ghw help`
+lists the Verbs, and the Issue that builds each one still to come.
+
+lib.verb_command runs the call, from what lib.github.handlers declares.
+Exit codes follow the Exit-code contract
+(docs/index.md#exit-code-contract). The ghw-* executables beside this file
+are separate commands that parse their own arguments; the design of both
+is docs/projects/ghw/design.md.
+"""
+
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from lib import verb_command
+
+if __name__ == "__main__":
+    sys.exit(verb_command.run("ghw", sys.argv[1:]))

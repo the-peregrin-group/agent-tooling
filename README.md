@@ -5,7 +5,10 @@ Shared tooling for Claude Code agents:
 - **A wrapper CLI** (`cli/`): the `gitw-*` verbs for git, `ghw-*` for GitHub, and
   `fjw-*` for Forgejo. Every mutating operation an agent performs goes through a
   wrapper, so permission rules can grant narrow, literal command prefixes instead
-  of raw `git` or `gh`. `gitw-commit` appends an `Executed-By:` trailer naming
+  of raw `git` or `gh`. `ghw` is also one command, whose
+  Verbs are to replace the `ghw-*` ones for issues, labels, and boards
+  ([ghw](docs/projects/ghw/index.md)).
+  `gitw-commit` appends an `Executed-By:` trailer naming
   the session actor to every commit.
 - **The Beads wrapper** (`cli/bdw`): runs the real `bd` as a child process
   with `BD_ACTOR` and `BEADS_ACTOR` set to the session actor, refusing the

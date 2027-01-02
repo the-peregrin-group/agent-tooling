@@ -3,8 +3,8 @@
 ## Overview
 
 ghw is the Wrapper over GitHub: every GitHub write an agent is allowed to make
-goes through one of its twelve `ghw-*` Verbs, each shaped so a Permission rule
-can grant it at exactly the intended scope. Raw `gh` cannot be granted that
+goes through one of its twelve `ghw-*` executables, each a Verb shaped so a
+Permission rule can grant it at exactly the intended scope. Raw `gh` cannot be granted that
 way: its flags are freely ordered, mutations hide behind `gh api`, and "write
 to this repo only" or "comment but never merge" is inexpressible as a command
 prefix. The Verbs pin everything blast-radius-relevant (repo, mode, base
@@ -21,6 +21,11 @@ mechanics for them. The generic `setup-issue-tracker` Skill
 through its bundled GitHub steps. The generic `triage-issues` Skill
 ([use-issues](../use-issues/index.md)) has its GitHub mechanics here: six
 `triage-*` scripts, the only writes an unattended pass is granted.
+
+Beside the executables is `ghw`, one command on the shared
+[Verb grammar](../verb-grammar/index.md), which is to take over their
+issue, label, and board work. `ghw help` lists its Verbs; the Known gaps
+say which are not built.
 
 How and why it works: [design.md](design.md).
 
@@ -42,14 +47,19 @@ How and why it works: [design.md](design.md).
 | GitHub mechanics of a triage pass: bulk reads and bounded unattended writes | shipped | `triage-*` scripts |
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
+| `ghw` as one command: a help page for every Verb and Verb Group, and the shared grammar's refusals | shipped | [design](design.md#the-one-command); `ghw`, `lib/github/handlers.py` |
 | Issue and tracker Verbs on the shared grammar, with Forge identity | planned | the [Verb grammar](../verb-grammar/proposal.md), which fixes the Verbs; `agent-tooling-fyxo` (ghw's issue Verbs) |
 | ghw's side of those Verbs: a Forge identity whose credential is `gh`'s, an Actor ID marker people can see, Stand-in Labels named for what they record, a Verb that creates the project board, and each repo's move in one sitting | proposed | [ghw's proposal](issue-verbs-proposal.md), not yet ratified; `agent-tooling-fyxo.1` (scope ghw's move onto the grammar), and the Issues drafted from it, `agent-tooling-fyxo.2` to `agent-tooling-fyxo.23` |
 | `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps
 
-- The Verbs do not yet meet the lexicon's rules for a Verb: each is its
-  own executable, and some name the operation after the repo
+- Of the grammar's Verbs, `ghw` has built only `help`. `orient` and every
+  `issue` and `tracker` Verb exit 2, naming the Issue that builds them;
+  `ghw help` lists them by Issue (`agent-tooling-fyxo`, ghw's issue Verbs
+  on the shared grammar). Until then the `ghw-*` executables do the work.
+- The `ghw-*` Verbs do not yet meet the lexicon's rules for a Verb: each
+  is its own executable, and some name the operation after the repo
   (`ghw-label-sync`, `ghw-issue-edit`, `ghw-issue-link`), so a Permission
   rule cannot tell their cases apart. The issue, label, and board Verbs
   are rebuilt under `agent-tooling-fyxo` (ghw's issue Verbs on the shared

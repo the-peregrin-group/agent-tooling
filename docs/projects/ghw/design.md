@@ -105,6 +105,28 @@ resolution) before the write itself.
   This is accepted for a single-user machine and stated so the assumption is
   explicit.
 
+## The one command
+
+`cli/ghw` is one command on the shared
+[Verb grammar](../verb-grammar/index.md), built beside the `ghw-*`
+executables, which it does not call and which do not know of it. The rest
+of this document is about those executables.
+
+- **The command holds nothing but a call** to the shared runner
+  (`verb_command.run`), which finds the Verb, refuses what the grammar
+  refuses, and prints help. How that works is the grammar's
+  [design](../verb-grammar/design.md#running-an-invocation).
+- **What is ghw's own** is in `cli/lib/github/handlers.py`: the handler of
+  each Verb it has built, the Issue that builds each of the others, and
+  its words on the help pages. Building a Verb moves it from the second
+  list to the first and writes its words.
+- **A Verb not built yet is refused with exit 2, naming its Issue,** so
+  that it does not read as one GitHub cannot do. ghw omits no Verb. Until
+  the Verbs are built, the pages of the Wrapper, `issue`, and `tracker`
+  name the executables that do the work.
+- **It exits by the six-code**
+  [Exit-code contract](../../index.md#exit-code-contract).
+
 ## Verb catalog
 
 ### Read

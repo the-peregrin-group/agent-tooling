@@ -7,7 +7,9 @@ status: wip
 This document captures state as of 2027-01-02. For current state, see
 [index.md](index.md) and [design.md](design.md).
 
-Nothing here is built, and nothing here is ratified. While its status is
+Nothing this document proposes is ratified, and none of it is built: the
+first of [its Issues](#the-issues-this-becomes), the only one done, builds
+on the grammar alone. While its status is
 `wip` this proposal is revised in place, and its history is in git. It is
 the scoping of `agent-tooling-fyxo` (move ghw's issue Verbs onto the
 shared grammar, with Forge identity), written under `agent-tooling-fyxo.1`
@@ -643,17 +645,14 @@ and the lexicon already follow that ADR.
 
 ## What ghw needs from shared code
 
-The first row is shipped
+The first two rows are shipped
 ([the grammar's design](../verb-grammar/design.md)). The rest lands on
-`main` before the ghw Issue that uses it. The second row is built by the
-first Wrapper to reach it, which may be ghw; this scoping's answer to its
-open question is one shared module, since three Wrappers must print the
-same errors to the character.
+`main` before the ghw Issue that uses it.
 
 | Shared code | Issue | First ghw Issue that needs it |
 |---|---|---|
 | The Verb table, its test, the token function, the argument parser | `agent-tooling-u9n.29`, shipped | `agent-tooling-fyxo.2` |
-| Dispatch to a Verb, usage errors, and help pages from the table | `agent-tooling-u9n.32` | `agent-tooling-fyxo.2` |
+| Dispatch to a Verb, usage errors, and help pages from the table | `agent-tooling-u9n.32`, shipped | `agent-tooling-fyxo.2` |
 | One reader for the TOML subset with tables | `agent-tooling-u9n.35` | `agent-tooling-fyxo.3` |
 | Writing and reading the Actor ID marker, and the key | `agent-tooling-u9n.33` | `agent-tooling-fyxo.8` |
 | Who holds a claim on a forge, and whether an Actor ID is the fallback that sessions share | `agent-tooling-u9n.34` | `agent-tooling-fyxo.8` |

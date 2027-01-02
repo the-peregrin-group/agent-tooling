@@ -1,6 +1,8 @@
 """GitHub-specific library for the ghw-* wrappers.
 
 Modules:
+  handlers     -- what the one command `ghw` declares to the shared Verb
+                  table: its handlers, what is not built yet, and its help
   gh           -- thin subprocess layer over the `gh` CLI (GraphQL/REST, die())
   boards       -- repo/label/board orientation, canonical-board resolution,
                   and board/item mutations
