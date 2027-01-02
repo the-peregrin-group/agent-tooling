@@ -28,7 +28,8 @@ from lib import plan
 
 
 class StagingPathError(Exception):
-    """Raised when a staged-file path violates the staging-directory policy."""
+    """Raised when a staged-file path violates the staging-directory policy,
+    or the file it names cannot be read as text."""
 
 
 def validate_staging_path(
@@ -112,18 +113,29 @@ def read_body(resolved: Path, *, description: str = "body file") -> str:
     callers that need both the path and the text without validating
     twice."""
     try:
+        return _read_text(resolved, description)
+    except StagingPathError as error:
+        print(error, file=sys.stderr)
+        sys.exit(plan.EXIT_CALLER_ERROR)
+
+
+def staged_text(path: str, *, description: str = "body file") -> str:
+    """Validate `path` like validate_staging_path(), then return the file's
+    text. Raises StagingPathError for every refusal and never exits, for a
+    Verb whose refusals are printed by lib.verb_command."""
+    return _read_text(
+        validate_staging_path(path, description=description), description)
+
+
+def _read_text(resolved: Path, description: str) -> str:
+    try:
         return resolved.read_text(encoding="utf-8")
     except UnicodeDecodeError:
-        print(
+        raise StagingPathError(
             f"refusing {description} {str(resolved)!r}: not valid UTF-8. "
-            "Re-write it as plain UTF-8 text, then re-run.",
-            file=sys.stderr,
+            "Re-write it as plain UTF-8 text, then re-run."
         )
-        sys.exit(plan.EXIT_CALLER_ERROR)
     except OSError as error:
         # E.g. deleted or chmod'd between validation and the read.
-        print(
-            f"refusing {description} {str(resolved)!r}: unreadable ({error})",
-            file=sys.stderr,
-        )
-        sys.exit(plan.EXIT_CALLER_ERROR)
+        raise StagingPathError(
+            f"refusing {description} {str(resolved)!r}: unreadable ({error})")
