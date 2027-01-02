@@ -652,9 +652,6 @@ The `tracker` group:
   a board has taken over from, once every Issue that carries one has its
   value on the board, and the ones for values the Tracker Schema no
   longer declares, once no Issue carries one.
-- **The fields on a board that the Tracker Schema does not describe:**
-  on ghw, the Wrapper's own `Size` and `Last Triaged` stay and no Verb
-  writes them, and any other is left alone and listed by `tracker plan`.
 - **Which board** is the one board linked to the repo. With several
   linked, a Verb that needs the board refuses (exit `2`), and no
   argument chooses.

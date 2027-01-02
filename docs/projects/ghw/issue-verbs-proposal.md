@@ -494,15 +494,18 @@ assignee on a forge").
   agent should see that before it starts. A claim assigns the identity's
   account only when nobody is assigned. Its marker, written first,
   records that nobody was and that the claim will assign; the release
-  that ends it unassigns only then. Two limits follow, and help states
-  them. A person who assigns that same account by hand between the
-  claim's read and its release loses the assignment at the release,
-  which matters only for an identity that is the person's own login. And
-  a release that stops before its last step, and is then overtaken by
-  another Actor's claim, leaves its assignment behind: the reads report
-  it as a problem, and the next claim on an Issue nobody holds removes an
-  assignment that an ended claim's marker says it made. Ready work
-  ignores assignees, as on every platform.
+  that ends it unassigns only then. A release that stops before its last
+  step, and is then overtaken by another Actor's claim, leaves its
+  assignment behind: the reads report it as a problem, and the next
+  claim on an Issue nobody holds counts it as nobody assigned, removes
+  it, and assigns its own account. One limit follows, and help states
+  it. ghw cannot tell an assignment a claim made from the same account
+  assigned by hand at any time after that claim's read, a finished
+  release included, since an assignment carries no mark. So a person who
+  assigns that account by hand may see it reported as left by an ended
+  claim, and lose it at the next release or claim. That matters only for
+  an identity that is the person's own login. Ready work ignores
+  assignees, as on every platform.
 
 Rejected: a `claimed` Stand-in Label as an index (ADR 0033 gives Stand-in
 Labels to the schema's values and the waiting mark, and the comment read
