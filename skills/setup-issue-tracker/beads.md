@@ -207,8 +207,9 @@ can run them where they fall.
   bd type the repo does not use is said not to be a kind.
 - [ ] bd has a fifth priority level, P4: declare it with a meaning and a
   staleness threshold, or say in the copy that it is not used.
-- [ ] Until the repo's Beads holds the diagram's states as statuses, an
-  Issue's state is recorded nowhere: no state labels.
+- [ ] Beads' status cannot hold the diagram's open states, so an open
+  state is a label that `bdw` is to set. Until it does, an Issue's open
+  state is recorded nowhere: set no state label by hand.
 
 ## Verify
 

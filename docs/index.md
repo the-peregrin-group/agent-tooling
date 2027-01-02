@@ -75,7 +75,7 @@ projects, which lives under `docs/audits/`.
 
 Dated audits that span several projects live under `audits/`; like every
 dated doc, each opens with a note giving its date and pointing to current
-state, and is otherwise never updated after its date.
+state. Each is `final`, so it is never updated to describe later state.
 
 - [The agent-versus-human line](audits/2026-10-11-agent-versus-human-line.md),
   as of 2026-10-11: every point where a Skill or Wrapper decides what an

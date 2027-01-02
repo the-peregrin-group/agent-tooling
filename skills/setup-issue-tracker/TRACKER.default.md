@@ -455,8 +455,8 @@ Schema above declares it and it is attached by name.
 ### Where an Issue State is recorded
 
 An Issue State is recorded once, in the tracker's own mechanism for status
-where it has one, otherwise in a label that only its Wrapper sets. Only the
-line for this repo's Issue Tracker applies:
+where it has one that can hold these states, otherwise in a label that only
+its Wrapper sets. Only the line for this repo's Issue Tracker applies:
 
 - Beads: for an open state, one Stand-in Label on the Issue, which the
   tracker's Wrapper owns, as on a forge with no status mechanism (below).

@@ -496,8 +496,8 @@ Issue Label Schema above declares it and it is attached by name.
 ### Where an Issue State is recorded
 
 An Issue State is recorded once, in the tracker's own mechanism for status
-where it has one, otherwise in a label that only its Wrapper sets. This
-repo's Issue Tracker is Beads. Beads' status cannot hold the seven states
+where it has one that can hold these states, otherwise in a label that only
+its Wrapper sets. This repo's Issue Tracker is Beads. Beads' status cannot hold the seven states
 above: a claim sets it to `in_progress`, and a release or a reopen sets it
 to `open`, whatever it was. So the status records only part of an Issue's
 state:

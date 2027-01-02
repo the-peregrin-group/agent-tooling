@@ -81,8 +81,10 @@ canonical set shows in review as rows added or removed.
   label set by hand until they do (`agent-tooling-u9n.24`).
 - use-bd teaches a `human` gate for work that waits on a person, though
   the [Verb grammar](../verb-grammar/proposal.md) makes that mark a label
-  only, with ready work leaving a marked Issue out
-  (`agent-tooling-84n3.1`, scope the bdw rebuild).
+  only, with ready work leaving a marked Issue out. Until bdw's own list
+  of ready work does that, the gate is what keeps a waiting Issue out of
+  `bdw ready`, which ignores the label (`agent-tooling-84n3.1`, scope the
+  bdw rebuild).
 - `bdw close` does not record the Close Reason in the label the Tracker
   Schema gives it, and `bdw reopen` removes none: a close carries its
   Close Reason only in the text of its reason (`agent-tooling-84n3.1`,

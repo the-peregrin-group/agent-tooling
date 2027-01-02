@@ -145,7 +145,9 @@ only PRs to `main` are the ones a human asked for.
       date in its note change freely, in place. It is the same document
       through every draft, so its file name need not carry a date, and its
       history is in git. A proposal is best left `wip` until it is built,
-      since building usually shows what the plan did not foresee.
+      since building usually shows what the plan did not foresee. What a
+      `planned` row links stays ratified: a change to what was ratified
+      in a `wip` proposal is ratified like the original.
     - A `final` document records reality as of its date: a correction that
       makes it truer about that date is welcome, but it is never updated
       to describe later state.

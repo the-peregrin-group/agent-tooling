@@ -88,6 +88,11 @@ of their own, `agent-tooling-2340`.
   for that value. ghw still takes Kind Labels, priority labels, and labels
   named for an Issue State by name, as `create-issue`, `work-issue`, and
   `use-github` teach it today (`agent-tooling-fyxo.1`).
+- The lexicon and the Tracker Schema say the label that marks an Issue as
+  waiting on a person is the Wrapper's own, set only through its Verb.
+  Both Tracker Schemas still declare `human` as an Issue Label, and the
+  Skills attach it by name (`agent-tooling-u9n.30`, the Wrappers own the
+  label that marks an Issue as waiting on a person).
 - On Beads nothing records which open Issue State an Issue is in: the
   state is a Stand-in Label that bdw does not set yet
   (`agent-tooling-84n3.1`, scope the bdw rebuild).

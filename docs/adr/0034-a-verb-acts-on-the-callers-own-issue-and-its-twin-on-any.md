@@ -13,16 +13,16 @@ status: current
 
 ## Consequences
 
-- A deny or a prompt on a default Verb holds only with the same rule on its twin, since the twin also acts on the caller's own Issue.
+- A deny or a prompt on a Verb that makes the check holds only with the same rule on its twin, since the twin also acts on the caller's own Issue.
 - No rule can grant "every Issue but the ones someone holds"; a project that wants a narrower grade allows the twins one by one.
-- The check rests on the Actor ID, so it guards against mistakes and is not a security boundary, and a default Verb refuses a session that has only the fallback Actor ID.
+- The check rests on the Actor ID, so it guards against mistakes and is not a security boundary, and a Verb that makes it refuses a session that has only the fallback Actor ID, as `issue claim` does.
 - Holding the claim on a parent does not make its children the caller's, so a pass over a Branch Issue changes a child it did not file with a twin.
 
 ## Alternatives Considered
 
 ### A twin that refuses an Issue another Actor has claimed
 
-**Description:** Three grades: the caller's Issues by the default Verbs, unclaimed ones by the twins, and claimed ones only by first removing the claim with `issue any release`.
+**Description:** Three grades: the caller's Issues by the Verbs that make the check, unclaimed ones by the twins, and claimed ones only by first removing the claim with `issue any release`.
 **Rejection rationale:** A small fix to an Issue in progress, a wrong priority say, then means taking the holder's claim away, which disrupts more than the fix, and a rule on the whole group grants the release anyway.
 
 ### No check and no twins
@@ -43,4 +43,4 @@ status: current
 ### A parent's claim covers its children
 
 **Description:** Count the unclaimed children of an Issue the caller has claimed as the caller's.
-**Rejection rationale:** One claim would reach every child with the default Verbs, closing, deleting, and merging included, and every check would cost a lookup of the parent.
+**Rejection rationale:** One claim would reach every child without a twin, closing, deleting, and merging included, and every check would cost a lookup of the parent.

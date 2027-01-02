@@ -103,6 +103,8 @@ below is one the skill asks for, with the Verb that carries it.
 | Close a child that is not wanted | `issue any close` | no, unless the pass filed the child |
 | Move a child out from under the Branch Issue | `issue any parent clear`, `issue any parent set` | no, unless the pass filed the child |
 | Rewrite a child whose boundary is wrong | `issue any edit body` | no, unless the pass filed the child |
+| Change a child's kind, priority, or labels | `issue any edit kind`, `issue any edit priority`, `issue any label add` | no, unless the pass filed the child |
+| Link existing children to each other | `issue any link add` | no, unless the pass filed the child the link is added to |
 | Merge children | `issue any merge` | no, unless the pass filed every one |
 | Put existing Issues under a new parent | `issue any parent create` | no, unless the pass filed every one |
 | Split a child | none | no Verb yet (`agent-tooling-yi0j`, add a split Verb) |
