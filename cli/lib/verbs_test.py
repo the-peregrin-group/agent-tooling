@@ -13,6 +13,7 @@ from __future__ import annotations
 import modulefinder
 import re
 import sys
+import tempfile
 import types
 import unittest
 from pathlib import Path
@@ -69,20 +70,27 @@ def _proposal_twins() -> list:
     return twins
 
 
-def _proposal_item(heading: str, opening: str) -> str:
-    """The list item of a section that opens with `opening`, on one line."""
-    items = _proposal_section(heading).split("\n- ")
-    found = [item for item in items if item.startswith(opening)]
-    assert len(found) == 1, (heading, opening, len(found))
-    return " ".join(found[0].split("\n\n")[0].split())
+# The name a list item under "The Verbs" opens with, bold or not.
+_ITEM_OPENING = re.compile(r"^\*{0,2}`([a-z -]+)`")
+# The one item that writes flags and opens with no Verb's name: it says
+# what `issue list --ready=yes` means.
+_ITEMS_OF = {"**Ready work**": "issue list"}
 
 
-# Where the proposal says what each Verb's flags are.
-_FLAG_ITEMS = {
-    "issue show": ("### `issue`: reading", "`issue show`"),
-    "issue list": ("### `issue`: reading", "`issue list`"),
-    "issue create": ("### `issue`: writing", "**`issue create`**"),
-}
+def _proposal_flag_items() -> dict:
+    """Every list item under "The Verbs" that writes a flag, on one line,
+    by the Verb it is about: name -> [item, ...]."""
+    items = {}
+    for item in _proposal_section("## The Verbs").split("\n- ")[1:]:
+        item = " ".join(item.split("\n\n")[0].split())
+        if not _FLAG.search(item):
+            continue
+        opening = _ITEM_OPENING.match(item)
+        name = next((verb for start, verb in _ITEMS_OF.items()
+                     if item.startswith(start)),
+                    opening.group(1) if opening else None)
+        items.setdefault(name, []).append(item)
+    return items
 
 
 def _platform_rows() -> dict:
@@ -138,8 +146,6 @@ class TableAgreesWithTheProposalTest(unittest.TestCase):
         self.assertEqual(defaults, list(_proposal_rows()))
 
     def test_every_flag_the_proposal_writes_is_in_the_table_and_no_other(self):
-        # Wherever under "The Verbs" the proposal writes one: a flag put
-        # on a Verb that has none today is caught here.
         written = {name for name, _ in
                    _FLAG.findall(_proposal_section("## The Verbs"))}
         self.assertEqual(
@@ -147,19 +153,30 @@ class TableAgreesWithTheProposalTest(unittest.TestCase):
             {flag.name for row in verbs.VERBS for flag in row.flags})
 
     def test_each_verbs_flags_are_the_ones_the_proposal_gives_it(self):
-        for name, (heading, opening) in _FLAG_ITEMS.items():
-            item = _proposal_item(heading, opening)
-            with self.subTest(verb=name):
-                self.assertEqual(
-                    {flag for flag, _ in _FLAG.findall(item)},
-                    {flag.name for flag in verbs.verb(name).flags})
-                self.assertEqual(
-                    set(_REPEATABLE_FLAG.findall(item)),
-                    {flag.name for flag in verbs.verb(name).flags
-                     if flag.repeatable})
+        # A flag is its Verb's by the list item it is written in, so one
+        # added to any Verb's item is seen, a name another Verb already
+        # uses included.
+        items = _proposal_flag_items()
         self.assertEqual(
-            {row.name for row in verbs.VERBS if row.flags and not row.is_twin},
-            {*_FLAG_ITEMS, "issue parent create"})
+            set(items), {"issue show", "issue list", "issue create"},
+            "a flag is written in an item that opens with no such Verb")
+        section = _proposal_section("## The Verbs")
+        self.assertEqual(
+            len(_FLAG.findall(section)),
+            sum(len(_FLAG.findall(item))
+                for found in items.values() for item in found),
+            "a flag is written outside any Verb's list item")
+        for row in verbs.VERBS:
+            if row.is_twin or row.name == "issue parent create":
+                continue  # each takes another Verb's flags, pinned apart
+            text = " ".join(items.get(row.name, ()))
+            with self.subTest(verb=row.name):
+                self.assertEqual(
+                    {flag for flag, _ in _FLAG.findall(text)},
+                    {flag.name for flag in row.flags})
+                self.assertEqual(
+                    set(_REPEATABLE_FLAG.findall(text)),
+                    {flag.name for flag in row.flags if flag.repeatable})
 
     def test_a_flags_value_is_written_as_the_proposal_writes_it(self):
         written = {}
@@ -233,7 +250,9 @@ class TableAgreesWithTheProposalTest(unittest.TestCase):
             "fjw": {"blocked-by"},
         }, "the proposal's link types moved")
         # ghw's `relates-to` waits on GitHub's own link of that name being
-        # confirmed, so the table does not hold it yet.
+        # confirmed, so the table does not hold it yet. When the proposal
+        # drops the condition, the table gains the type.
+        self.assertIn("`relates-to` once", cells["ghw"])
         written["ghw"].discard("relates-to")
         self.assertEqual(
             {wrapper: set(found) for wrapper, found in verbs.LINK_TYPES.items()},
@@ -605,13 +624,11 @@ class WalkTest(unittest.TestCase):
         self.assertEqual(row.name, "issue comment edit")
 
     def test_a_verb_group_the_platform_omits_is_refused_with_the_reason(self):
-        # Run alone, and with a word beneath it that names nothing.
-        for argv in (["issue", "parent"], ["issue", "parent", "sett", "1"],
-                     ["issue", "any", "parent"]):
+        for argv in (["issue", "parent"], ["issue", "any", "parent"]):
             with self.subTest(argv=argv):
                 with self.assertRaises(verbs.UsageError) as refused:
                     verbs.walk("fjw", argv)
-                group = " ".join(argv[:3] if "any" in argv else argv[:2])
+                group = " ".join(argv)
                 self.assertEqual(
                     refused.exception.message,
                     f"fjw has no `{group}` Verbs: Forgejo has no sub-issues")
@@ -619,6 +636,20 @@ class WalkTest(unittest.TestCase):
         with self.assertRaises(verbs.UsageError) as refused:
             verbs.walk("ghw", ["issue", "parent"])
         self.assertIn("is a Verb Group, not a Verb", refused.exception.message)
+
+    def test_a_word_beneath_an_omitted_group_is_still_just_a_word(self):
+        # The group's reason would mislead: bdw's comments are add-only,
+        # and this caller was adding. A mistyped word gets the close one,
+        # and running that gives the reason.
+        with self.assertRaises(verbs.UsageError) as refused:
+            verbs.walk("bdw", ["issue", "any", "comment", "add", "x-1", "f"])
+        self.assertEqual(refused.exception.message,
+                         "`bdw issue any comment` has no word 'add'")
+        with self.assertRaises(verbs.UsageError) as refused:
+            verbs.walk("fjw", ["issue", "parent", "sett", "1"])
+        self.assertEqual(
+            refused.exception.message,
+            "`fjw issue parent` has no word 'sett'; close to it: set")
 
     def test_the_text_a_wrapper_prints(self):
         with self.assertRaises(verbs.UsageError) as refused:
@@ -655,12 +686,18 @@ class LookupTest(unittest.TestCase):
         self.assertEqual(group.children, ("set", "clear", "create"))
 
     def test_a_word_help_does_not_know_gets_the_invocations_message(self):
-        for words in (["issue", "clos"], ["issue", "label", "zzz"]):
-            with self.subTest(words=words):
+        for wrapper, words in (
+            ("ghw", ["issue", "clos"]),
+            ("ghw", ["issue", "label", "zzz"]),
+            # Beneath a Verb Group the Wrapper omits, too.
+            ("fjw", ["issue", "parent", "sett"]),
+            ("bdw", ["issue", "any", "comment", "edti"]),
+        ):
+            with self.subTest(wrapper=wrapper, words=words):
                 with self.assertRaises(verbs.UsageError) as from_help:
-                    verbs.lookup("ghw", words)
+                    verbs.lookup(wrapper, words)
                 with self.assertRaises(verbs.UsageError) as from_call:
-                    verbs.walk("ghw", words)
+                    verbs.walk(wrapper, words)
                 self.assertEqual(str(from_help.exception),
                                  str(from_call.exception))
 
@@ -693,11 +730,15 @@ class CoverageProblemsTest(unittest.TestCase):
                 self.assertEqual(
                     verbs.coverage_problems(wrapper, _implementable(wrapper)),
                     [])
-                # The names alone will do.
-                self.assertEqual(
-                    verbs.coverage_problems(
-                        wrapper, list(_implementable(wrapper))),
-                    [])
+
+    def test_names_alone_implement_nothing(self):
+        # A list, a set, or a dict's keys would say a Verb is implemented
+        # and show nothing that implements it.
+        handlers = _implementable("ghw")
+        for names in (list(handlers), set(handlers), handlers.keys()):
+            with self.subTest(names=type(names).__name__):
+                with self.assertRaises(TypeError):
+                    verbs.coverage_problems("ghw", names)
 
     def test_a_row_neither_implemented_nor_omitted_is_a_problem(self):
         handled = _without(_implementable("ghw"), "issue merge", "tracker prune")
@@ -755,11 +796,19 @@ class CoverageProblemsTest(unittest.TestCase):
             ["bdw names a Verb the table does not hold: `issue sync`"])
 
 
-def _imports_the_shared_table(script: Path) -> bool:
+def _imports_the_shared_table(script: Path, cli: Path = CLI) -> bool:
     """True when `script` imports lib.verbs or lib.verb_arguments, itself
-    or through a module it imports."""
-    finder = modulefinder.ModuleFinder(path=[str(CLI), *sys.path])
+    or through a module it imports. `cli` is where `lib` is found.
+
+    An import of `lib` that cannot be followed is an error, not a "no":
+    the trace would otherwise answer for code it never read."""
+    finder = modulefinder.ModuleFinder(path=[str(cli), *sys.path])
     finder.run_script(str(script))
+    unread = sorted(name for name in finder.badmodules
+                    if name == "lib" or name.startswith("lib."))
+    if unread:
+        raise AssertionError(
+            f"{script.name} imports what could not be followed: {unread}")
     return bool({"lib.verbs", "lib.verb_arguments"} & set(finder.modules))
 
 
@@ -840,25 +889,46 @@ class JoiningTest(unittest.TestCase):
                 verbs.declared("ghw")
 
     def test_a_command_built_on_the_table_is_seen_through_what_it_imports(self):
-        scratch = Path("/tmp/claude/verbs_test_tripwire")
-        (scratch / "lib").mkdir(parents=True, exist_ok=True)
-        direct = scratch / "direct"
-        direct.write_text("from lib import verbs\n", encoding="utf-8")
-        (scratch / "lib" / "__init__.py").write_text("", encoding="utf-8")
-        (scratch / "lib" / "platform_verbs.py").write_text(
-            "from lib import verb_arguments\n", encoding="utf-8")
-        for name in ("verbs.py", "verb_arguments.py"):
-            (scratch / "lib" / name).write_text("", encoding="utf-8")
-        indirect = scratch / "indirect"
-        indirect.write_text("from lib import platform_verbs\n", encoding="utf-8")
-        neither = scratch / "neither"
-        neither.write_text("import json\n", encoding="utf-8")
-        with mock.patch.object(sys.modules[__name__], "CLI", scratch):
-            self.assertTrue(_imports_the_shared_table(direct))
-            self.assertTrue(_imports_the_shared_table(indirect))
-            self.assertFalse(_imports_the_shared_table(neither))
-        # bdw's command today passes its arguments through to bd.
+        with tempfile.TemporaryDirectory() as scratch:
+            scratch = Path(scratch)
+            (scratch / "lib").mkdir()
+            for name, source in (
+                ("__init__.py", ""),
+                ("verbs.py", ""),
+                ("verb_arguments.py", ""),
+                ("platform_verbs.py", "from lib import verb_arguments\n"),
+            ):
+                (scratch / "lib" / name).write_text(source, encoding="utf-8")
+            for name, source, expected in (
+                ("direct", "from lib import verbs\n", True),
+                ("from_it", "from lib.verbs import walk\n", True),
+                ("indirect", "from lib import platform_verbs\n", True),
+                ("in_a_function",
+                 "def main():\n    import lib.verb_arguments\n", True),
+                ("neither", "import json\n", False),
+            ):
+                script = scratch / name
+                script.write_text(source, encoding="utf-8")
+                with self.subTest(script=name):
+                    self.assertEqual(
+                        _imports_the_shared_table(script, scratch), expected)
+            lost = scratch / "lost"
+            lost.write_text("from lib import no_such_module\n",
+                            encoding="utf-8")
+            with self.assertRaises(AssertionError):
+                _imports_the_shared_table(lost, scratch)
+
+    def test_bdws_command_is_read_and_is_not_built_on_the_table(self):
+        # Today it passes its arguments through to bd. That the trace
+        # really followed its imports is the helper's own check.
         self.assertFalse(_imports_the_shared_table(CLI / "bdw"))
+
+    def test_handlers_that_are_not_a_mapping_fail_loudly(self):
+        modules, wrappers = self._built(HANDLERS=list(_implementable("ghw")))
+        with modules, wrappers:
+            handlers, unbuilt = verbs.declared("ghw")
+            with self.assertRaises(TypeError):
+                verbs.coverage_problems("ghw", handlers, unbuilt)
 
 
 if __name__ == "__main__":

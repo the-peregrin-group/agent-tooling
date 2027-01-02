@@ -16,9 +16,10 @@ on the grammar uses them, so none carries a copy that can drift:
 | `verb_arguments.py` | The argument parser: it tells a flag from a positional |
 
 All three are data and pure functions. They touch no tracker, file, or
-network, print nothing, and never exit: a refusal is a `UsageError` whose
-text the Wrapper prints before it exits 2, so the code is bound to no
-exit-code scheme beyond that one. What stays each Wrapper's own is under
+network, print nothing, and never exit; the one thing they load is the
+handlers module a Wrapper names (`verbs.declared`). A refusal is a
+`UsageError` whose text the Wrapper prints before it exits 2, so the code
+is bound to no exit-code scheme beyond that one. What stays each Wrapper's own is under
 [What a Wrapper still does](#what-a-wrapper-still-does).
 
 ## The Verb table
@@ -60,9 +61,9 @@ fails if a run of words would name both.
 
 - `verbs.walk(wrapper, argv)` reads an invocation from the left and
   returns the Verb its leading words name and the arguments after them.
-  It refuses a flag before the Verb, a word that names nothing, a Verb
-  Group with nothing after it, and a Verb or Verb Group the Wrapper
-  omits, which it refuses with the omission's reason.
+  It refuses a flag before the Verb, a word that names nothing, and a
+  Verb Group with nothing after it. A Verb the Wrapper omits, and a Verb
+  Group it omits run alone, are refused with the omission's reason.
 - `verbs.lookup(wrapper, words)` is help's reading of its words: the Verb
   or Verb Group they name. It finds what the Wrapper omits, since help
   lists it, and `verbs.omission` gives the reason for either.
@@ -70,7 +71,9 @@ fails if a run of words would name both.
 Both give one message for a word that names nothing: the level it was
 looked up under, and the known words close to it, or that level's help
 call when none is close. A word a Wrapper omits is still a known word:
-help lists it, and running it gives the reason.
+help lists it, and running it gives the reason. That holds beneath an
+omitted Verb Group too, where the group's reason would mislead a caller
+whose word the group never had.
 
 A Wrapper that keeps commands of its own beside the grammar's while it is
 rebuilt, as bdw does, looks at the first word itself before it calls
@@ -114,9 +117,10 @@ Three checks, in `cli/lib/verbs_test.py` and
 
 - **The table against the proposal.** A test reads the proposal and holds
   the table to it: the Verb tables (names, usage lines, kinds of act,
-  order), the list of twins, every flag with its value and whether it
-  repeats, the compound Verbs and their steps, and the omissions and link
-  types in "What differs by platform". A change to either without the
+  order), the list of twins, every flag (whose it is, by the list item
+  it is written in, its value where the proposal writes one, and whether
+  it repeats), the compound Verbs and their steps, and the omissions and
+  link types in "What differs by platform". A change to either without the
   other fails, which is how "a new Verb is agreed in the proposal first"
   is enforced.
 - **The table against the grammar's rules.** No name is both a Verb and a
@@ -146,9 +150,18 @@ an entry is a Known gap in the Wrapper's own project.
 
 Until a Wrapper joins, its coverage test is a visible skip, and the same
 test fails if the Wrapper's command (`cli/<wrapper>`) imports the shared
-table, itself or through a module it imports. So a Wrapper cannot run the
-grammar's Verbs without being held to the table. The check follows
-ordinary `import` statements only.
+table, itself or through a module it imports. So a Wrapper does not come
+to run the grammar's Verbs without being held to the table. What that
+check does and does not see:
+
+- It follows `import` statements, wherever they are written, and fails
+  loudly on one it cannot follow. It does not see a module loaded by
+  name at run time (`importlib`, `runpy`, `exec`), or a command that is
+  not `cli/<wrapper>`.
+- It fires on any path to the table. So shared code that imports the
+  table lives in a module that only Wrappers on the grammar import, and
+  not in one every Wrapper already uses (`lib/plan.py`, say), which
+  would fail the test of a Wrapper that has not joined.
 
 ## What a Wrapper still does
 

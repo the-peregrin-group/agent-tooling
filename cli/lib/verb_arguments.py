@@ -119,11 +119,14 @@ def _link_type(wrapper: str, values: Mapping[str, _Value]) -> None:
     table defines, where every other is the repo's Tracker Schema's."""
     given = values.get("link-type")
     known = verbs.LINK_TYPES[wrapper]
-    if given is not None and given not in known:
-        raise _Refusal(
-            f"{wrapper} has no link type {given!r}; its link types: "
-            f"{', '.join(known)}"
-        )
+    if given is None or given in known:
+        return
+    elsewhere = [other for other, theirs in verbs.LINK_TYPES.items()
+                 if given in theirs]
+    why = (f"{given!r} is a link type of {', '.join(elsewhere)}, which "
+           f"{wrapper}'s platform does not have" if elsewhere
+           else f"{given!r} is not a link type")
+    raise _Refusal(f"{why}; {wrapper}'s link types: {', '.join(known)}")
 
 
 def _count(verb: Verb, wanted: int, how: str, given: int) -> str:

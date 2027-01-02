@@ -586,10 +586,7 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
                 help=_help_call(wrapper, taken),
             )
         if word not in node:
-            # Beneath a Verb Group the Wrapper omits, the reason is the
-            # answer, whatever the word.
-            raise (omitted(Group(tuple(taken), tuple(node)), " Verbs")
-                   or _unknown_word(wrapper, taken, node, word))
+            raise _unknown_word(wrapper, taken, node, word)
         node = node[word]
         taken.append(word)
     if not isinstance(node, Verb):
@@ -618,13 +615,15 @@ def usage_error(wrapper: str, row: Verb, message: str) -> UsageError:
 # Every Wrapper implements each row or omits it with a reason
 # ---------------------------------------------------------------------------
 
-def coverage_problems(wrapper: str, handled: Union[Mapping[str, object], Iterable[str]],
+def coverage_problems(wrapper: str, handled: Mapping[str, object],
                       unbuilt: Optional[Mapping[str, str]] = None) -> List[str]:
     """What keeps `wrapper` from covering the table, one line each; empty
     when every row is accounted for exactly once.
 
     handled -- the Verbs the Wrapper implements: a mapping from each
-      Verb's name to the callable it runs, or the names alone.
+      Verb's name to the callable it runs. Names alone are refused
+      (TypeError): they would say a Verb is implemented and show nothing
+      that implements it.
     unbuilt -- the names of the Verbs it has not built yet, each with the
       ID of the Issue that builds it: how a Wrapper stays honest while it
       is built one change at a time.
@@ -632,13 +631,16 @@ def coverage_problems(wrapper: str, handled: Union[Mapping[str, object], Iterabl
     A row the Wrapper's platform cannot do is neither: the table holds
     that omission and its reason.
     """
+    if not isinstance(handled, Mapping):
+        raise TypeError(
+            f"{wrapper}'s handlers are a mapping from a Verb's name to the "
+            f"callable it runs, not {type(handled).__name__}")
     unbuilt = dict(unbuilt or {})
     problems: List[str] = []
-    if isinstance(handled, Mapping):
-        for name, handler in sorted(handled.items()):
-            if not callable(handler):
-                problems.append(f"{wrapper} implements `{name}` with "
-                                f"something that cannot be called")
+    for name, handler in sorted(handled.items()):
+        if not callable(handler):
+            problems.append(f"{wrapper} implements `{name}` with "
+                            f"something that cannot be called")
     handled = set(handled)
     for name in sorted((handled | set(unbuilt)) - set(_BY_NAME)):
         problems.append(f"{wrapper} names a Verb the table does not hold: "

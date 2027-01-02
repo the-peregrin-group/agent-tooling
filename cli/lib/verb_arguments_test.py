@@ -129,13 +129,15 @@ class LinkTypesTest(_ParserTestCase):
                     _parse(wrapper, name, *where, "blocked-by", "1", "2")
 
     def test_a_link_type_the_platform_lacks_is_refused_and_names_its_own(self):
+        # A type another platform has is told from one the grammar lacks.
         self.assert_refused(
             "fjw", "issue link add",
             ("the-org/the-repo", "agent", "discovered-from", "1", "2"),
-            "fjw has no link type 'discovered-from'; its link types: blocked-by")
+            "'discovered-from' is a link type of bdw, which fjw's platform "
+            "does not have; fjw's link types: blocked-by")
         self.assert_refused(
             "bdw", "issue link remove", ("blocks", "x-1", "x-2"),
-            "bdw has no link type 'blocks'; its link types: blocked-by, "
+            "'blocks' is not a link type; bdw's link types: blocked-by, "
             "relates-to, discovered-from")
 
 
