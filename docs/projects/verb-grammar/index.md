@@ -13,19 +13,16 @@ everywhere, and an agent that knows one Wrapper knows the others.
 It covers `help`, `orient`, the `issue` Verb Group, and the `tracker` Verb
 Group. Pull request and git Verbs are outside it (`agent-tooling-u21p`).
 
-The grammar is a contract. [proposal.md](proposal.md) is the contract, a
-proposal revised in place until a Wrapper is built on it: the shape of an
-invocation, every Verb with its usage line and what it carries, the rules
-on arguments and flags, and how a Wrapper may differ. It was checked on
-paper in the [2026-12-31 paper checks](2026-12-31-paper-checks.md); their
+[proposal.md](proposal.md) is the contract, a proposal revised in place
+until a Wrapper is built on it: the shape of an invocation, every Verb
+with its usage line and what it carries, the rules on arguments and
+flags, and how a Wrapper may differ. It was checked on paper in the
+[2026-12-31 paper checks](2026-12-31-paper-checks.md); their
 [addendum](2027-01-01-paper-checks-addendum.md) says how far they still
 hold.
 
-Shared code holds the Wrappers to it, so that none carries a copy of the
-grammar that can drift: one table of every Verb, one function that turns a
-Tracker Schema name into its token, and one parser that tells a flag from
-a positional ([design.md](design.md)). Each Wrapper's own project says
-what it has built on them.
+Shared code holds the Wrappers to it ([design.md](design.md)). Each
+Wrapper's own project says what it has built of the grammar.
 
 The decisions behind it:
 [ADR 0028](../../adr/0028-each-wrapper-is-one-command-whose-words-name-the-operation.md)

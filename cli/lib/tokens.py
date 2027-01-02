@@ -38,11 +38,6 @@ def token_of(name: str) -> str:
     return _OUTSIDE_A_TOKEN.sub("-", name.translate(_ASCII_LOWER)).strip("-")
 
 
-def is_token(value: str) -> bool:
-    """True when `value` is in token form: non-empty and its own token."""
-    return bool(value) and token_of(value) == value
-
-
 @dataclass(frozen=True)
 class TokenIndex:
     """The names of one closed set, by token.

@@ -10,6 +10,7 @@ Run from the cli/ directory:
 
 from __future__ import annotations
 
+import modulefinder
 import re
 import sys
 import types
@@ -22,12 +23,17 @@ if __package__ in (None, ""):  # direct invocation: python3 lib/verbs_test.py
 
 from lib import verbs
 
-PROPOSAL = (Path(__file__).resolve().parents[2]
-            / "docs" / "projects" / "verb-grammar" / "proposal.md")
+CLI = Path(__file__).resolve().parents[1]
+PROPOSAL = CLI.parent / "docs" / "projects" / "verb-grammar" / "proposal.md"
 
 # A row of one of the proposal's Verb tables: | `name` | `usage` | act |
-_TABLE_ROW = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| ([^|]+?) \|$")
+_VERB_ROW = re.compile(r"^\| `([^`]+)` \| `([^`]+)` \| ([^|]+?) \|$")
+# A row of its Compound Verbs table: | `name` | steps |
+_COMPOUND_ROW = re.compile(r"^\| `([^`]+)` \| ([^|`]+?) \|$")
 _BACKTICKED = re.compile(r"`([^`]+)`")
+# A flag as the proposal writes one: `--name=` or `--name=value`.
+_FLAG = re.compile(r"`--([a-z-]+)=([^`]*)`")
+_REPEATABLE_FLAG = re.compile(r"`--([a-z-]+)=[^`]*` \(repeatable")
 
 
 def _proposal_section(heading: str) -> str:
@@ -45,7 +51,7 @@ def _proposal_rows() -> dict:
     """Every row of the proposal's Verb tables: name -> (usage, act)."""
     rows = {}
     for line in _proposal_section("## The Verbs").splitlines():
-        match = _TABLE_ROW.match(line)
+        match = _VERB_ROW.match(line)
         if match:
             rows[match.group(1)] = (match.group(2), match.group(3))
     return rows
@@ -61,6 +67,46 @@ def _proposal_twins() -> list:
         *words, last = item.split()
         twins.extend(" ".join([*words, choice]) for choice in last.split("|"))
     return twins
+
+
+def _proposal_item(heading: str, opening: str) -> str:
+    """The list item of a section that opens with `opening`, on one line."""
+    items = _proposal_section(heading).split("\n- ")
+    found = [item for item in items if item.startswith(opening)]
+    assert len(found) == 1, (heading, opening, len(found))
+    return " ".join(found[0].split("\n\n")[0].split())
+
+
+# Where the proposal says what each Verb's flags are.
+_FLAG_ITEMS = {
+    "issue show": ("### `issue`: reading", "`issue show`"),
+    "issue list": ("### `issue`: reading", "`issue list`"),
+    "issue create": ("### `issue`: writing", "**`issue create`**"),
+}
+
+
+def _platform_rows() -> dict:
+    """The proposal's "What differs by platform" table: the first cell of
+    each row -> its cell for each Wrapper."""
+    rows = {}
+    for line in _proposal_section("### What differs by platform").splitlines():
+        cells = [cell.strip() for cell in line.strip().strip("|").split(" | ")]
+        if len(cells) == 4 and not set(cells[1]) <= set("-"):
+            rows[cells[0]] = dict(zip(("bdw", "ghw", "fjw"), cells[1:]))
+    del rows["Verb"]
+    return rows
+
+
+def _verbs_named(label: str) -> set:
+    """The default Verbs a first cell of that table names: '`issue parent`
+    Verbs' is every Verb beneath the Verb Group, and '`issue comment
+    edit`, `delete`' is `issue comment edit` and `issue comment delete`."""
+    names = _BACKTICKED.findall(label)
+    if label.endswith("Verbs"):
+        return {row.name for row in verbs.VERBS
+                if not row.is_twin and row.name.startswith(names[0] + " ")}
+    first = names[0].split()
+    return {names[0], *(" ".join([*first[:-1], name]) for name in names[1:])}
 
 
 class TableAgreesWithTheProposalTest(unittest.TestCase):
@@ -91,34 +137,107 @@ class TableAgreesWithTheProposalTest(unittest.TestCase):
         defaults = [row.name for row in verbs.VERBS if not row.is_twin]
         self.assertEqual(defaults, list(_proposal_rows()))
 
-    def test_the_filters_of_issue_list_are_the_proposals(self):
-        section = _proposal_section("### `issue`: reading")
-        item = section.split("- `issue list`", 1)[1].split("\n- ", 1)[0]
-        flags = {name for name in re.findall(r"`--([a-z-]+)=", item)}
+    def test_every_flag_the_proposal_writes_is_in_the_table_and_no_other(self):
+        # Wherever under "The Verbs" the proposal writes one: a flag put
+        # on a Verb that has none today is caught here.
+        written = {name for name, _ in
+                   _FLAG.findall(_proposal_section("## The Verbs"))}
         self.assertEqual(
-            flags, {flag.name for flag in verbs.verb("issue list").flags})
-        self.assertEqual(
-            [flag.name for flag in verbs.verb("issue list").flags
-             if flag.repeatable],
-            ["state"],
-        )
+            written,
+            {flag.name for row in verbs.VERBS for flag in row.flags})
 
-    def test_the_flags_of_issue_create_are_the_proposals(self):
-        section = _proposal_section("### `issue`: writing")
-        item = section.split("- **`issue create`**", 1)[1].split("\n- ", 1)[0]
+    def test_each_verbs_flags_are_the_ones_the_proposal_gives_it(self):
+        for name, (heading, opening) in _FLAG_ITEMS.items():
+            item = _proposal_item(heading, opening)
+            with self.subTest(verb=name):
+                self.assertEqual(
+                    {flag for flag, _ in _FLAG.findall(item)},
+                    {flag.name for flag in verbs.verb(name).flags})
+                self.assertEqual(
+                    set(_REPEATABLE_FLAG.findall(item)),
+                    {flag.name for flag in verbs.verb(name).flags
+                     if flag.repeatable})
         self.assertEqual(
-            re.findall(r"`--([a-z-]+)=`", item),
-            [flag.name for flag in verbs.verb("issue create").flags],
-        )
+            {row.name for row in verbs.VERBS if row.flags and not row.is_twin},
+            {*_FLAG_ITEMS, "issue parent create"})
+
+    def test_a_flags_value_is_written_as_the_proposal_writes_it(self):
+        written = {}
+        for name, value in _FLAG.findall(_proposal_section("## The Verbs")):
+            if value:
+                written.setdefault(name, set()).add(value)
         self.assertEqual(
-            {flag.name for flag in verbs.verb("issue create").flags
-             if flag.repeatable},
-            {"label", "blocked-by"},
-        )
+            sorted(written),
+            ["claimed", "closed", "comments", "human-input", "ready"])
+        for row in verbs.VERBS:
+            for flag in row.flags:
+                if flag.name in written:
+                    with self.subTest(verb=row.name, flag=flag.name):
+                        self.assertEqual({flag.value}, written[flag.name])
+                else:
+                    self.assertEqual(flag.choices, ())
 
     def test_issue_parent_create_takes_the_flags_issue_create_takes(self):
         self.assertEqual(verbs.verb("issue parent create").flags,
                          verbs.verb("issue create").flags)
+
+    def test_the_compound_verbs_and_their_steps_are_the_proposals(self):
+        expected = {}
+        for line in _proposal_section("## Compound Verbs").splitlines():
+            match = _COMPOUND_ROW.match(line)
+            if match:
+                expected[match.group(1)] = tuple(match.group(2).split("; "))
+        self.assertEqual(len(expected), 5, "the proposal's table moved")
+        self.assertEqual(
+            {row.name: row.steps for row in verbs.VERBS
+             if row.compound and not row.is_twin},
+            expected)
+        for row in verbs.VERBS:
+            self.assertEqual(row.compound, bool(row.steps))
+
+    def test_the_omissions_are_the_ones_the_proposal_agrees(self):
+        expected = {wrapper: {} for wrapper in verbs.WRAPPERS}
+        for label, cells in _platform_rows().items():
+            for wrapper, cell in cells.items():
+                if cell.startswith("omitted:"):
+                    for name in _verbs_named(label):
+                        expected[wrapper][name] = cell[len("omitted:"):].strip()
+        self.assertEqual(
+            {wrapper: set(names) for wrapper, names in expected.items()},
+            {"bdw": {"issue comment edit", "issue comment delete"},
+             "ghw": set(),
+             "fjw": {"issue parent set", "issue parent clear",
+                     "issue parent create"}},
+            "the proposal's omissions moved")
+        for wrapper, names in expected.items():
+            omitted = {row.name: verbs.omission(wrapper, row)
+                       for row in verbs.VERBS
+                       if not row.is_twin and verbs.omission(wrapper, row)}
+            with self.subTest(wrapper=wrapper):
+                self.assertEqual(set(omitted), set(names))
+                for name, reason in names.items():
+                    # The reason a caller is given says what the proposal
+                    # says, with the platform named.
+                    self.assertIn(reason, omitted[name])
+
+    def test_the_proposal_agrees_no_omitted_flag(self):
+        self.assertEqual(verbs._OMITTED_FLAGS, {})
+
+    def test_the_link_types_are_the_proposals(self):
+        cells = _platform_rows()["`issue link` types"]
+        written = {wrapper: set(_BACKTICKED.findall(cell))
+                   for wrapper, cell in cells.items()}
+        self.assertEqual(written, {
+            "bdw": {"blocked-by", "relates-to", "discovered-from"},
+            "ghw": {"blocked-by", "relates-to"},
+            "fjw": {"blocked-by"},
+        }, "the proposal's link types moved")
+        # ghw's `relates-to` waits on GitHub's own link of that name being
+        # confirmed, so the table does not hold it yet.
+        written["ghw"].discard("relates-to")
+        self.assertEqual(
+            {wrapper: set(found) for wrapper, found in verbs.LINK_TYPES.items()},
+            written)
 
 
 class TableKeepsTheGrammarsRulesTest(unittest.TestCase):
@@ -179,6 +298,7 @@ class TableKeepsTheGrammarsRulesTest(unittest.TestCase):
                 with self.subTest(verb=row.name):
                     self.assertEqual(row.act, verbs.READ)
                     self.assertEqual(row.act_note, "")
+                    self.assertFalse(row.compound)
 
     def test_every_act_is_one_of_the_four(self):
         for row in verbs.VERBS:
@@ -194,14 +314,6 @@ class TableKeepsTheGrammarsRulesTest(unittest.TestCase):
                     self.assertRegex(name, r"^[a-z][a-z-]*[a-z]$")
                     self.assertNotEqual(name, "help")
 
-    def test_only_a_read_and_a_filing_take_flags(self):
-        # The flags the grammar defines; a new one is agreed there first.
-        self.assertEqual(
-            sorted(row.name for row in verbs.VERBS if row.flags),
-            ["issue any parent create", "issue create", "issue list",
-             "issue parent create", "issue show"],
-        )
-
     def test_a_closed_flag_lists_its_choices(self):
         choices = {flag.name: flag.choices
                    for flag in verbs.verb("issue list").flags if flag.choices}
@@ -212,9 +324,21 @@ class TableKeepsTheGrammarsRulesTest(unittest.TestCase):
             "ready": ("yes",),
         })
 
+    def test_a_link_type_two_wrappers_share_has_one_name_and_one_blocks(self):
+        self.assertEqual(set(verbs.LINK_TYPES), set(verbs.WRAPPERS))
+        for wrapper, link_types in verbs.LINK_TYPES.items():
+            with self.subTest(wrapper=wrapper):
+                self.assertEqual(link_types[0], verbs.BLOCKED_BY)
+                self.assertEqual(len(link_types), len(set(link_types)))
+        self.assertEqual(verbs.BLOCKING_LINK_TYPES, {"blocked-by"})
+        self.assertEqual(verbs.verb("issue link add").kind_of_act,
+                         "add; change for a blocking type")
+
 
 class TwinsTest(unittest.TestCase):
     def test_a_twin_is_its_default_verb_under_issue_any(self):
+        # Pinned although twins are generated: a twin written out by hand
+        # one day must still differ from its default Verb in nothing.
         for row in verbs.VERBS:
             if not row.is_twin:
                 continue
@@ -224,17 +348,10 @@ class TwinsTest(unittest.TestCase):
                     row.words, ("issue", "any", *default.words[1:]))
                 self.assertEqual(row.slots, default.slots)
                 self.assertEqual(row.flags, default.flags)
+                self.assertEqual(row.steps, default.steps)
                 self.assertEqual(row.kind_of_act, default.kind_of_act)
                 self.assertTrue(default.has_twin)
                 self.assertFalse(row.has_twin)
-
-    def test_the_verbs_that_have_a_twin_are_the_ones_that_check(self):
-        for row in verbs.VERBS:
-            with self.subTest(verb=row.name):
-                self.assertEqual(
-                    row.checks_ownership,
-                    f"issue any {' '.join(row.words[1:])}" in
-                    {twin.name for twin in verbs.VERBS if twin.is_twin})
 
     def test_no_check_and_no_twin(self):
         # The reads, `issue create`, `issue comment add`, and `issue claim`.
@@ -245,16 +362,21 @@ class TwinsTest(unittest.TestCase):
             "issue show", "issue list", "issue search", "issue create",
             "issue comment add", "issue claim",
         })
+        for row in verbs.VERBS:
+            if row.words[0] != "issue":
+                self.assertFalse(row.checks_ownership, row.name)
 
     def test_who_refuses_the_fallback_actor_id(self):
+        # Each Verb that makes the check, and `issue claim`; never a read,
+        # `issue create`, `issue comment add`, or an `issue any` Verb.
         refusing = {row.name for row in verbs.VERBS
                     if row.refuses_fallback_actor}
-        checking = {row.name for row in verbs.VERBS if row.checks_ownership}
-        self.assertEqual(refusing, checking | {"issue claim"})
-        self.assertEqual(len(checking), 23)
-        for row in verbs.VERBS:
-            if row.is_twin or row.act == verbs.READ:
-                self.assertFalse(row.refuses_fallback_actor, row.name)
+        self.assertEqual(len(refusing), 24)
+        self.assertIn("issue claim", refusing)
+        self.assertIn("issue close", refusing)
+        for name in ("issue show", "issue create", "issue comment add",
+                     "issue any close", "orient", "tracker apply"):
+            self.assertNotIn(name, refusing)
 
 
 class WrappersTest(unittest.TestCase):
@@ -296,17 +418,35 @@ class WrappersTest(unittest.TestCase):
                       verbs.verb("issue list").usage("ghw"))
 
     def test_a_usage_line_leaves_out_a_flag_the_platform_cannot_honour(self):
+        with mock.patch.dict(verbs._OMITTED_FLAGS,
+                             {"fjw": {"parent": "no such thing here"}}):
+            self.assertEqual(
+                verbs.verb("issue create").usage("fjw"),
+                "fjw issue create <repo> <identity> <kind> <priority> "
+                "<state> <issue-file> [--label=<label>]... "
+                "[--blocked-by=<issue>]...",
+            )
+            self.assertEqual(verbs.flag_omission("fjw", "parent"),
+                             "no such thing here")
+            self.assertIsNone(verbs.flag_omission("fjw", "label"))
+            self.assertIsNone(verbs.flag_omission("ghw", "parent"))
+            self.assertIn("[--parent=<issue>]",
+                          verbs.verb("issue create").usage("ghw"))
+
+    def test_a_verbs_own_refusal_has_the_shape_of_the_parsers(self):
+        error = verbs.usage_error(
+            "ghw", verbs.verb("issue close"), "no Close Reason has the token 'x'")
         self.assertEqual(
-            verbs.verb("issue create").usage("fjw"),
-            "fjw issue create <repo> <identity> <kind> <priority> <state> "
-            "<issue-file> [--label=<label>]... [--blocked-by=<issue>]...",
+            str(error),
+            "error: no Close Reason has the token 'x'\n"
+            "usage: ghw issue close <repo> <identity> <close-reason> <issue> "
+            "<reason-file>\n"
+            "help: ghw help issue close",
         )
 
 
 class OmissionsTest(unittest.TestCase):
-    def test_the_omissions_the_proposal_agrees(self):
-        # "What differs by platform": bdw omits the comment edit and
-        # delete Verbs, and fjw the `issue parent` Verbs.
+    def test_a_twin_is_omitted_with_its_default_verb(self):
         omitted = {
             wrapper: sorted(row.name for row in verbs.VERBS
                             if verbs.omission(wrapper, row))
@@ -321,7 +461,7 @@ class OmissionsTest(unittest.TestCase):
                     "issue parent create", "issue parent set"],
         })
 
-    def test_every_omission_names_a_row_and_a_wrapper_and_gives_a_reason(self):
+    def test_every_omission_names_a_default_row_and_a_wrapper_with_a_reason(self):
         for wrapper, entries in verbs._OMITTED_VERBS.items():
             self.assertIn(wrapper, verbs.WRAPPERS)
             for names, reason in entries:
@@ -329,18 +469,22 @@ class OmissionsTest(unittest.TestCase):
                 for name in names:
                     with self.subTest(wrapper=wrapper, verb=name):
                         self.assertFalse(verbs.verb(name).is_twin)
-        for wrapper, flags in verbs._OMITTED_FLAGS.items():
-            self.assertIn(wrapper, verbs.WRAPPERS)
-            for name, reason in flags.items():
-                with self.subTest(wrapper=wrapper, flag=name):
-                    self.assertTrue(reason.strip())
-                    self.assertTrue(any(row.flag(name) for row in verbs.VERBS))
 
-    def test_a_platform_with_no_sub_issues_cannot_honour_the_parent_flag(self):
-        self.assertIsNotNone(verbs.flag_omission("fjw", "parent"))
-        self.assertIsNone(verbs.flag_omission("fjw", "label"))
-        self.assertIsNone(verbs.flag_omission("ghw", "parent"))
-        self.assertIsNone(verbs.flag_omission("bdw", "parent"))
+    def test_a_verb_group_is_omitted_when_every_verb_beneath_it_is(self):
+        for wrapper, words, reason in (
+            ("fjw", ["issue", "parent"], "Forgejo has no sub-issues"),
+            ("fjw", ["issue", "any", "parent"], "Forgejo has no sub-issues"),
+            ("bdw", ["issue", "any", "comment"], "Beads comments are add-only"),
+            # `issue comment add` is there on bdw, so the group is.
+            ("bdw", ["issue", "comment"], None),
+            ("ghw", ["issue", "parent"], None),
+            ("fjw", ["issue"], None),
+            ("fjw", [], None),
+        ):
+            with self.subTest(wrapper=wrapper, words=words):
+                self.assertEqual(
+                    verbs.omission(wrapper, verbs.lookup(wrapper, words)),
+                    reason)
 
 
 class WalkTest(unittest.TestCase):
@@ -431,25 +575,50 @@ class WalkTest(unittest.TestCase):
                          "`fjw issue label` has no word 'zzz'")
         self.assertEqual(refused.exception.help, "fjw help issue label")
 
+    def test_a_word_is_quoted_so_it_cannot_forge_a_line(self):
+        with self.assertRaises(verbs.UsageError) as refused:
+            verbs.walk("ghw", ["issue", "x\nerror: forged"])
+        self.assertEqual(len(str(refused.exception).splitlines()), 2)
+
     def test_a_verb_the_platform_omits_is_refused_with_the_reason(self):
-        for wrapper, argv in (
-            ("bdw", ["issue", "comment", "edit", "x-1", "c1", "f"]),
-            ("bdw", ["issue", "any", "comment", "delete", "x-1", "c1"]),
-            ("fjw", ["issue", "parent", "set", "r", "i", "1", "2"]),
-            ("fjw", ["issue", "any", "parent", "create"]),
+        for wrapper, argv, name in (
+            ("bdw", ["issue", "comment", "edit", "x-1", "c1", "f"],
+             "issue comment edit"),
+            ("bdw", ["issue", "any", "comment", "delete", "x-1", "c1"],
+             "issue any comment delete"),
+            ("fjw", ["issue", "parent", "set", "r", "i", "1", "2"],
+             "issue parent set"),
+            ("fjw", ["issue", "any", "parent", "create"],
+             "issue any parent create"),
         ):
             with self.subTest(wrapper=wrapper, argv=argv):
                 with self.assertRaises(verbs.UsageError) as refused:
                     verbs.walk(wrapper, argv)
-                row = verbs.lookup(wrapper, argv[:4] if "any" in argv
-                                   else argv[:3])
-                self.assertIn(verbs.omission(wrapper, row),
-                              refused.exception.message)
-                self.assertIn(f"{wrapper} has no `{row.name}`",
-                              refused.exception.message)
+                self.assertEqual(
+                    refused.exception.message,
+                    f"{wrapper} has no `{name}`: "
+                    f"{verbs.omission(wrapper, verbs.verb(name))}")
+                self.assertEqual(refused.exception.help,
+                                 f"{wrapper} help {name}")
         # The same words run on a platform that can do them.
         row, _ = verbs.walk("ghw", ["issue", "comment", "edit"])
         self.assertEqual(row.name, "issue comment edit")
+
+    def test_a_verb_group_the_platform_omits_is_refused_with_the_reason(self):
+        # Run alone, and with a word beneath it that names nothing.
+        for argv in (["issue", "parent"], ["issue", "parent", "sett", "1"],
+                     ["issue", "any", "parent"]):
+            with self.subTest(argv=argv):
+                with self.assertRaises(verbs.UsageError) as refused:
+                    verbs.walk("fjw", argv)
+                group = " ".join(argv[:3] if "any" in argv else argv[:2])
+                self.assertEqual(
+                    refused.exception.message,
+                    f"fjw has no `{group}` Verbs: Forgejo has no sub-issues")
+                self.assertEqual(refused.exception.help, f"fjw help {group}")
+        with self.assertRaises(verbs.UsageError) as refused:
+            verbs.walk("ghw", ["issue", "parent"])
+        self.assertIn("is a Verb Group, not a Verb", refused.exception.message)
 
     def test_the_text_a_wrapper_prints(self):
         with self.assertRaises(verbs.UsageError) as refused:
@@ -459,6 +628,14 @@ class WalkTest(unittest.TestCase):
             "error: `ghw issue` is a Verb Group, not a Verb: it runs "
             "nothing\nhelp: ghw help issue",
         )
+
+    def test_a_callers_own_mistake_is_not_a_usage_error(self):
+        for call in (verbs.walk, verbs.lookup):
+            with self.subTest(call=call.__name__):
+                with self.assertRaises(KeyError):
+                    call("xyz", ["issue", "close"])
+                with self.assertRaises(TypeError):
+                    call("ghw", "issue close")
 
 
 class LookupTest(unittest.TestCase):
@@ -470,10 +647,12 @@ class LookupTest(unittest.TestCase):
         self.assertEqual(group.children, ("title", "body", "kind", "priority"))
         self.assertEqual(verbs.lookup("ghw", []).name, "")
 
-    def test_help_finds_a_verb_the_wrapper_omits(self):
+    def test_help_finds_what_the_wrapper_omits(self):
         row = verbs.lookup("bdw", ["issue", "comment", "edit"])
         self.assertEqual(row.name, "issue comment edit")
         self.assertIsNotNone(verbs.omission("bdw", row))
+        group = verbs.lookup("fjw", ["issue", "parent"])
+        self.assertEqual(group.children, ("set", "clear", "create"))
 
     def test_a_word_help_does_not_know_gets_the_invocations_message(self):
         for words in (["issue", "clos"], ["issue", "label", "zzz"]):
@@ -493,9 +672,18 @@ class LookupTest(unittest.TestCase):
         self.assertEqual(refused.exception.help, "ghw help issue close")
 
 
-def _implementable(wrapper: str) -> set:
-    return {row.name for row in verbs.VERBS
+def _run():
+    """A stand-in for what a Wrapper runs for a Verb."""
+
+
+def _implementable(wrapper: str) -> dict:
+    return {row.name: _run for row in verbs.VERBS
             if verbs.omission(wrapper, row) is None}
+
+
+def _without(handlers: dict, *names: str) -> dict:
+    return {name: handler for name, handler in handlers.items()
+            if name not in names}
 
 
 class CoverageProblemsTest(unittest.TestCase):
@@ -505,28 +693,44 @@ class CoverageProblemsTest(unittest.TestCase):
                 self.assertEqual(
                     verbs.coverage_problems(wrapper, _implementable(wrapper)),
                     [])
+                # The names alone will do.
+                self.assertEqual(
+                    verbs.coverage_problems(
+                        wrapper, list(_implementable(wrapper))),
+                    [])
 
     def test_a_row_neither_implemented_nor_omitted_is_a_problem(self):
-        handled = _implementable("ghw") - {"issue merge", "tracker prune"}
+        handled = _without(_implementable("ghw"), "issue merge", "tracker prune")
         self.assertEqual(verbs.coverage_problems("ghw", handled), [
             "ghw neither implements `issue merge` nor omits it with a reason",
             "ghw neither implements `tracker prune` nor omits it with a reason",
         ])
 
     def test_nothing_implemented_is_a_problem_per_row(self):
-        self.assertEqual(len(verbs.coverage_problems("bdw", [])),
+        self.assertEqual(len(verbs.coverage_problems("bdw", {})),
                          len(_implementable("bdw")))
 
+    def test_a_handler_that_cannot_be_called_implements_nothing(self):
+        handled = {**_implementable("ghw"), "issue merge": None,
+                   "issue close": "lib.github.close"}
+        self.assertEqual(verbs.coverage_problems("ghw", handled), [
+            "ghw implements `issue close` with something that cannot be called",
+            "ghw implements `issue merge` with something that cannot be called",
+        ])
+
     def test_a_row_not_built_yet_is_covered_by_the_issue_that_builds_it(self):
-        handled = _implementable("ghw") - {"issue merge"}
+        handled = _without(_implementable("ghw"), "issue merge")
         self.assertEqual(
             verbs.coverage_problems(
                 "ghw", handled, {"issue merge": "agent-tooling-xyz"}),
             [])
-        self.assertEqual(
-            verbs.coverage_problems("ghw", handled, {"issue merge": " "}),
-            ["ghw lists `issue merge` as not built without the Issue that "
-             "builds it"])
+        for issue in (" ", "", None, 42):
+            with self.subTest(issue=issue):
+                self.assertEqual(
+                    verbs.coverage_problems(
+                        "ghw", handled, {"issue merge": issue}),
+                    ["ghw lists `issue merge` as not built without the "
+                     "Issue that builds it"])
 
     def test_a_row_cannot_be_both_implemented_and_not_built(self):
         self.assertEqual(
@@ -536,7 +740,7 @@ class CoverageProblemsTest(unittest.TestCase):
 
     def test_a_wrapper_cannot_claim_a_verb_the_table_says_it_omits(self):
         problems = verbs.coverage_problems(
-            "bdw", _implementable("bdw") | {"issue comment edit"},
+            "bdw", {**_implementable("bdw"), "issue comment edit": _run},
             {"issue comment delete": "x-1"})
         self.assertEqual(len(problems), 2)
         for problem in problems:
@@ -547,19 +751,34 @@ class CoverageProblemsTest(unittest.TestCase):
         # There is no platform-only Verb.
         self.assertEqual(
             verbs.coverage_problems(
-                "bdw", _implementable("bdw") | {"issue sync"}),
+                "bdw", {**_implementable("bdw"), "issue sync": _run}),
             ["bdw names a Verb the table does not hold: `issue sync`"])
+
+
+def _imports_the_shared_table(script: Path) -> bool:
+    """True when `script` imports lib.verbs or lib.verb_arguments, itself
+    or through a module it imports."""
+    finder = modulefinder.ModuleFinder(path=[str(CLI), *sys.path])
+    finder.run_script(str(script))
+    return bool({"lib.verbs", "lib.verb_arguments"} & set(finder.modules))
 
 
 class EveryWrapperCoversTheTableTest(unittest.TestCase):
     """Every Wrapper implements each row or omits it with a reason.
 
-    A Wrapper joins when it names its handlers module in verbs.WRAPPERS;
-    until then there is nothing of it to hold to the table."""
+    A Wrapper joins when it names its handlers module in verbs.WRAPPERS.
+    Until then its command must not be built on the shared table at all,
+    so that no Wrapper runs the grammar's Verbs and escapes this test."""
 
     def _check(self, wrapper: str) -> None:
         found = verbs.declared(wrapper)
         if found is None:
+            command = CLI / wrapper
+            if command.exists():
+                self.assertFalse(
+                    _imports_the_shared_table(command),
+                    f"{wrapper} is built on the shared Verb table and names "
+                    f"no handlers module in verbs.WRAPPERS")
             self.skipTest(f"{wrapper} is not built on the Verb grammar yet")
         handlers, unbuilt = found
         self.assertEqual(verbs.coverage_problems(wrapper, handlers, unbuilt), [])
@@ -580,7 +799,7 @@ class EveryWrapperCoversTheTableTest(unittest.TestCase):
             set(verbs.WRAPPERS))
 
 
-class DeclaredTest(unittest.TestCase):
+class JoiningTest(unittest.TestCase):
     """How a Wrapper built on the grammar is found and held to the table."""
 
     def _built(self, **attributes):
@@ -589,19 +808,18 @@ class DeclaredTest(unittest.TestCase):
             setattr(module, name, value)
         wrappers = dict(verbs.WRAPPERS)
         wrappers["ghw"] = verbs.Wrapper(
-            "ghw", "GitHub", ("repo", "identity"),
-            handlers="lib.fake_wrapper_verbs")
+            "ghw", ("repo", "identity"), handlers="lib.fake_wrapper_verbs")
         return (mock.patch.dict(sys.modules, {module.__name__: module}),
                 mock.patch.object(verbs, "WRAPPERS", wrappers))
 
-    def test_a_wrapper_not_built_on_the_grammar_declares_nothing(self):
-        wrappers = {name: verbs.Wrapper(name, "x", ()) for name in verbs.WRAPPERS}
-        with mock.patch.object(verbs, "WRAPPERS", wrappers):
-            self.assertIsNone(verbs.declared("ghw"))
+    def test_no_wrapper_has_joined_yet(self):
+        # Delete this with the first change that puts a Wrapper on the
+        # grammar; it is here so that the skips above are no surprise.
+        for wrapper in verbs.WRAPPERS:
+            self.assertIsNone(verbs.declared(wrapper))
 
     def test_handlers_and_unbuilt_come_from_the_module_the_table_names(self):
-        handlers = {name: object() for name in _implementable("ghw")}
-        del handlers["issue merge"]
+        handlers = _without(_implementable("ghw"), "issue merge")
         modules, wrappers = self._built(
             HANDLERS=handlers, UNBUILT={"issue merge": "agent-tooling-xyz"})
         with modules, wrappers:
@@ -620,6 +838,27 @@ class DeclaredTest(unittest.TestCase):
         with modules, wrappers:
             with self.assertRaises(AttributeError):
                 verbs.declared("ghw")
+
+    def test_a_command_built_on_the_table_is_seen_through_what_it_imports(self):
+        scratch = Path("/tmp/claude/verbs_test_tripwire")
+        (scratch / "lib").mkdir(parents=True, exist_ok=True)
+        direct = scratch / "direct"
+        direct.write_text("from lib import verbs\n", encoding="utf-8")
+        (scratch / "lib" / "__init__.py").write_text("", encoding="utf-8")
+        (scratch / "lib" / "platform_verbs.py").write_text(
+            "from lib import verb_arguments\n", encoding="utf-8")
+        for name in ("verbs.py", "verb_arguments.py"):
+            (scratch / "lib" / name).write_text("", encoding="utf-8")
+        indirect = scratch / "indirect"
+        indirect.write_text("from lib import platform_verbs\n", encoding="utf-8")
+        neither = scratch / "neither"
+        neither.write_text("import json\n", encoding="utf-8")
+        with mock.patch.object(sys.modules[__name__], "CLI", scratch):
+            self.assertTrue(_imports_the_shared_table(direct))
+            self.assertTrue(_imports_the_shared_table(indirect))
+            self.assertFalse(_imports_the_shared_table(neither))
+        # bdw's command today passes its arguments through to bd.
+        self.assertFalse(_imports_the_shared_table(CLI / "bdw"))
 
 
 if __name__ == "__main__":

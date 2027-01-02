@@ -13,6 +13,8 @@ from pathlib import Path
 if __package__ in (None, ""):  # direct: python3 lib/verb_arguments_test.py
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from unittest import mock
+
 from lib import verb_arguments, verbs
 
 _FILE = "/tmp/claude/reason_42.md"
@@ -90,10 +92,51 @@ class PositionalsTest(_ParserTestCase):
     def test_a_file_whose_name_begins_with_a_hyphen_has_a_spelling(self):
         error = self.assert_refused(
             "bdw", "issue close", ("done", "x-1", "-reason.md"),
-            "is written './-reason.md'")
+            "'-reason.md' is not an argument",
+            "is written with './' before it")
         self.assertIn("usage: bdw issue close", str(error))
         parsed = _parse("bdw", "issue close", "done", "x-1", "./-reason.md")
         self.assertEqual(parsed.values["reason-file"], "./-reason.md")
+
+    def test_a_refused_token_is_quoted_so_it_cannot_forge_a_line(self):
+        for arguments in (
+            ("done", "-x\nerror: forged", _FILE),
+            ("done", "x-1", _FILE, "--bogus\nerror: forged"),
+            ("done", "x-1", _FILE, "--bogus=1", "x\nerror: forged"),
+        ):
+            with self.subTest(arguments=arguments):
+                error = self.assert_refused("bdw", "issue close", arguments)
+                self.assertEqual(len(str(error).splitlines()), 3)
+
+    def test_a_callers_own_mistake_is_not_a_usage_error(self):
+        with self.assertRaises(KeyError):
+            _parse("xyz", "issue close", "done", "x-1", _FILE)
+        with self.assertRaises(TypeError):
+            verb_arguments.parse("bdw", verbs.verb("issue show"), "ab")
+
+
+class LinkTypesTest(_ParserTestCase):
+    def test_a_link_type_is_one_of_the_wrappers_own(self):
+        parsed = _parse("bdw", "issue link add", "discovered-from", "x-1", "x-2")
+        self.assertEqual(parsed.values, {
+            "link-type": "discovered-from", "issue": "x-1", "other-issue": "x-2",
+        })
+        for wrapper in verbs.WRAPPERS:
+            where = ["value"] * len(verbs.WRAPPERS[wrapper].where)
+            for name in ("issue link add", "issue link remove",
+                         "issue any link add", "issue any link remove"):
+                with self.subTest(wrapper=wrapper, verb=name):
+                    _parse(wrapper, name, *where, "blocked-by", "1", "2")
+
+    def test_a_link_type_the_platform_lacks_is_refused_and_names_its_own(self):
+        self.assert_refused(
+            "fjw", "issue link add",
+            ("the-org/the-repo", "agent", "discovered-from", "1", "2"),
+            "fjw has no link type 'discovered-from'; its link types: blocked-by")
+        self.assert_refused(
+            "bdw", "issue link remove", ("blocks", "x-1", "x-2"),
+            "bdw has no link type 'blocks'; its link types: blocked-by, "
+            "relates-to, discovered-from")
 
 
 class ListsTest(_ParserTestCase):
@@ -233,9 +276,23 @@ class FlagsTest(_ParserTestCase):
             "bdw", "issue show", ("x-1", "--comments", "5"),
             "a flag is written --name=value as one token")
 
-    def test_a_value_may_hold_an_equals_sign_or_a_hyphen(self):
-        parsed = _parse("bdw", "issue list", "--label=a=b", "--parent=-x")
-        self.assertEqual(parsed.flags, {"label": "a=b", "parent": "-x"})
+    def test_a_value_may_hold_an_equals_sign(self):
+        parsed = _parse("bdw", "issue list", "--label=a=b", "--parent=x-1")
+        self.assertEqual(parsed.flags, {"label": "a=b", "parent": "x-1"})
+
+    def test_a_flags_value_never_begins_with_a_hyphen(self):
+        # A value that reads as a flag is never handed to a Verb, which
+        # may pass it on to the tool beneath it.
+        for token, flag in (
+            ("--label=--force", "--label"),
+            ("--parent=--blocked-by=x-1", "--parent"),
+            ("--limit=-5", "--limit"),
+            ("--state=-", "--state"),
+        ):
+            with self.subTest(token=token):
+                self.assert_refused(
+                    "bdw", "issue list", (token,),
+                    f"{flag} takes", "no value begins with '-'")
 
     def test_a_closed_flag_takes_only_its_choices(self):
         self.assertEqual(
@@ -261,16 +318,21 @@ class FlagsTest(_ParserTestCase):
             "help is a Verb of its own, never a flag")
 
     def test_a_flag_the_platform_cannot_honour_is_refused_with_the_reason(self):
+        # The proposal agrees no such flag yet, so one is put in the table
+        # for the test.
         arguments = ("the-org/the-repo", "agent", "bug", "p2", "needs-triage",
                      _FILE, "--parent=7")
-        self.assert_refused("fjw", "issue create", arguments,
-                            "fjw has no --parent: Forgejo has no sub-issues")
-        self.assert_refused("fjw", "issue list",
-                            ("the-org/the-repo", "agent", "--parent=7"),
-                            "fjw has no --parent: Forgejo has no sub-issues")
-        # It is never ignored, and the same call runs where it can be.
-        self.assertEqual(
-            _parse("ghw", "issue create", *arguments).flags, {"parent": "7"})
+        with mock.patch.dict(verbs._OMITTED_FLAGS,
+                             {"fjw": {"parent": "no such thing here"}}):
+            self.assert_refused("fjw", "issue create", arguments,
+                                "fjw has no --parent: no such thing here")
+            self.assert_refused("fjw", "issue list",
+                                ("the-org/the-repo", "agent", "--parent=7"),
+                                "fjw has no --parent: no such thing here")
+            # It is never ignored, and the same call runs where it can be.
+            self.assertEqual(
+                _parse("ghw", "issue create", *arguments).flags,
+                {"parent": "7"})
 
 
 class EveryVerbTest(_ParserTestCase):
@@ -282,7 +344,8 @@ class EveryVerbTest(_ParserTestCase):
         for slot in row.slots_for(wrapper):
             if slot.optional:
                 continue
-            arguments.append(f"{slot.name}-value")
+            arguments.append("blocked-by" if slot.name == "link-type"
+                             else f"{slot.name}-value")
         return arguments
 
     def test_the_fewest_arguments_parse_and_one_fewer_is_refused(self):

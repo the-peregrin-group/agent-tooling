@@ -164,15 +164,17 @@ trailing token would run a command the rule's author never meant to
 grant. Rejecting what the usage line does not define is therefore a
 security property, not a nicety.
 
-Two parsers keep the contract. They differ in one thing: whether a
-required slot may take a flag-shaped token as its value.
+Two parsers keep the contract: one shared by the Verbs of the Verb
+grammar, and each earlier Verb's own.
 
 ### Verbs on the Verb grammar
 
 A Verb of the [Verb grammar](projects/verb-grammar/index.md) parses its
 arguments with the one shared parser (`cli/lib/verb_arguments.py`), by the
 grammar's rule
-([Arguments and flags](projects/verb-grammar/proposal.md#arguments-and-flags)):
+([Arguments and flags](projects/verb-grammar/proposal.md#arguments-and-flags)).
+Which Wrappers have such Verbs is in the grammar's
+[Status](projects/verb-grammar/index.md#status).
 
 - **Positionals, then flags.** Every required argument is a positional,
   and every optional one is a flag, written `--name=value` as one token.
@@ -180,12 +182,12 @@ grammar's rule
   positional, and everything from it on must be a flag the Verb defines.
 - **No value begins with `-`.** A positional that does is refused,
   whichever slot it falls in, so a required slot never takes a
-  flag-shaped token. A file whose name begins with `-` is spelled
-  `./-name`. A flag's value, after the `=`, is the Verb's to validate.
+  flag-shaped token; so is a flag whose value does (`--label=--force`).
+  A file whose name begins with `-` is spelled `./-name`.
 - **Exact count.** The positionals number what the usage line says, and
-  none is optional. Where a Verb takes a list and then a file, the last
-  positional is the file and the list is what comes before it, so a flag
-  never ends the list early.
+  none is optional but the words after `help`. Where a Verb takes a list
+  and then a file, the last positional is the file and the list is what
+  comes before it, so a flag never ends the list early.
 - **Defined flags only.** Refused: a flag the Verb does not define, a
   flag with no value, a second use of a flag that is not repeatable, a
   value outside a flag's closed set, and `--help`, which points to the
@@ -194,15 +196,18 @@ grammar's rule
 - **The Verb's words first.** A flag before the words that name the Verb
   is refused, since a prefix rule starts at those words.
 
-The parser settles shape only. Each Verb validates its values on their
-own terms: a closed-set value is the
-[token](projects/verb-grammar/design.md#the-token-function) of a name the
-repo's Tracker Schema declares, and a file is one in a staging directory.
+The parser settles shape, and holds a value only to a closed set the
+grammar itself defines: a flag's choices, and a Wrapper's link types.
+Each Verb validates its other values on their own terms: a closed-set
+value is the [token](projects/verb-grammar/design.md#the-token-function)
+of a name the repo's Tracker Schema declares, and a file is one in a
+staging directory.
 
 ### Hand-parsed Verbs
 
 The `gitw-*`, `ghw-*`, and `fjw-*` executables and `tooling-install`
-each parse their own arguments:
+each parse their own arguments, and each usage line says what flags, if
+any, follow its positionals:
 
 - **Fixed arity.** A Verb checks its argument count exactly, before it
   reads a roster, a forge, or an Install Target, so one extra token,

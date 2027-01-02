@@ -12,10 +12,12 @@ flags"; the Argument contract in docs/index.md):
 - On a Verb that takes a list and then a file, the file is the last
   positional and the list is what comes before it, so a flag never ends
   the list early.
+- No value begins with '-', positional or a flag's.
 
-The parser settles shape only. What a value means (a token the Tracker
-Schema declares, an Issue that exists, a file in a staging directory) is
-each Verb's to check.
+The parser settles shape, and holds a value only to a closed set the
+table itself defines: a flag's choices, and a Wrapper's link types. What
+any other value means (a token the Tracker Schema declares, an Issue that
+exists, a file in a staging directory) is each Verb's to check.
 
 Like the hand-parsed Verbs, it does not use argparse, which accepts flags
 among the positionals.
@@ -27,7 +29,7 @@ from dataclasses import dataclass
 from typing import Dict, List, Mapping, Sequence, Tuple, Union
 
 from lib import verbs
-from lib.verbs import UsageError, Verb
+from lib.verbs import Verb
 
 _Value = Union[str, Tuple[str, ...]]
 
@@ -52,12 +54,10 @@ def parse(wrapper: str, verb: Verb, arguments: Sequence[str]) -> Arguments:
     Raises UsageError, with the Verb's usage line and its help call, for
     anything the usage line does not define.
     """
-    def refuse(message: str) -> UsageError:
-        return UsageError(
-            message, usage=verb.usage(wrapper),
-            help=" ".join([wrapper, "help", *verb.words]),
-        )
-
+    if wrapper not in verbs.WRAPPERS:
+        raise KeyError(f"not a Wrapper of the Verb grammar: {wrapper!r}")
+    if isinstance(arguments, str):
+        raise TypeError("a Verb's arguments are a list, not a string")
     first_flag = next(
         (position for position, token in enumerate(arguments)
          if token.startswith("--")), len(arguments))
@@ -67,9 +67,10 @@ def parse(wrapper: str, verb: Verb, arguments: Sequence[str]) -> Arguments:
         # what the caller has to change, and the count it upsets is not.
         flags = _flags(wrapper, verb, arguments[first_flag:])
         values = _positionals(wrapper, verb, arguments[:first_flag])
+        _link_type(wrapper, values)
         return Arguments(values=values, flags=flags)
     except _Refusal as refusal:
-        raise refuse(str(refusal)) from None
+        raise verbs.usage_error(wrapper, verb, str(refusal)) from None
 
 
 class _Refusal(Exception):
@@ -85,9 +86,10 @@ def _positionals(wrapper: str, verb: Verb,
             # Never taken as a value: no Issue ID, token, or word begins
             # with '-', and a path that does has another spelling.
             raise _Refusal(
-                f"{token!r} is not an argument: a flag is written "
-                f"--name=value, after every positional, and a file whose "
-                f"name begins with '-' is written './{token}'"
+                f"{token!r} is not an argument: no value begins with '-'. "
+                f"A flag is written --name=value, after every positional, "
+                f"and a file whose name begins with '-' is written with "
+                f"'./' before it"
             )
     slots = verb.slots_for(wrapper)
     repeating = next(
@@ -110,6 +112,18 @@ def _positionals(wrapper: str, verb: Verb,
     values.update(
         (slot.name, token) for slot, token in zip(slots[repeating + 1:], tail))
     return values
+
+
+def _link_type(wrapper: str, values: Mapping[str, _Value]) -> None:
+    """Hold a `<link-type>` to the Wrapper's own: the one closed set the
+    table defines, where every other is the repo's Tracker Schema's."""
+    given = values.get("link-type")
+    known = verbs.LINK_TYPES[wrapper]
+    if given is not None and given not in known:
+        raise _Refusal(
+            f"{wrapper} has no link type {given!r}; its link types: "
+            f"{', '.join(known)}"
+        )
 
 
 def _count(verb: Verb, wanted: int, how: str, given: int) -> str:
@@ -143,6 +157,11 @@ def _flags(wrapper: str, verb: Verb, tokens: Sequence[str]) -> Dict[str, _Value]
             raise _Refusal(
                 f"a flag is written --name=value as one token: "
                 f"--{name}={flag.value}"
+            )
+        if value.startswith("-"):
+            raise _Refusal(
+                f"--{name} takes {flag.value}, not {value!r}: no value "
+                f"begins with '-'"
             )
         if flag.choices and value not in flag.choices:
             raise _Refusal(f"--{name} takes {flag.value}, not {value!r}")

@@ -52,8 +52,8 @@ class TokenOfTest(unittest.TestCase):
         # Not even one that lowercases to an ASCII letter: the Kelvin sign
         # (U+212A) lowercases to 'k' under str.lower().
         self.assertEqual(tokens.token_of("\u212a1"), "1")
-        self.assertEqual(tokens.token_of("Café au lait"), "caf-au-lait")
-        self.assertEqual(tokens.token_of("État"), "tat")
+        self.assertEqual(tokens.token_of("Caf\u00e9 au lait"), "caf-au-lait")
+        self.assertEqual(tokens.token_of("\u00c9tat"), "tat")
 
     def test_a_name_with_nothing_to_keep_has_an_empty_token(self):
         for name in ("", "   ", "---", "!?", "\u2713"):
@@ -70,13 +70,11 @@ class TokenOfTest(unittest.TestCase):
                 token = tokens.token_of(name)
                 self.assertEqual(tokens.token_of(token), token)
 
-    def test_is_token(self):
-        for value in ("in-review", "p1", "area:wrappers", "a/b_c.d"):
-            with self.subTest(value=value):
-                self.assertTrue(tokens.is_token(value))
-        for value in ("", "In review", "in review", "P1", "-x", "x-", "a--b"):
-            with self.subTest(value=value):
-                self.assertFalse(tokens.is_token(value))
+    def test_a_name_is_taken_as_written(self):
+        # No Unicode normalisation: the composed and the decomposed 'é'
+        # are different characters to the rule.
+        self.assertEqual(tokens.token_of("Caf\u00e9"), "caf")
+        self.assertEqual(tokens.token_of("Cafe\u0301"), "cafe")
 
 
 class IndexTest(unittest.TestCase):

@@ -600,11 +600,13 @@ obvious:
 
 One shared table of Verbs lives in code, with a test that every Wrapper
 implements each row or omits it with a reason. A new Verb is a new row,
-agreed in this document first: a second test holds the table to the Verb
-tables above, so a change to either without the other fails. One shared
-function turns a Tracker Schema name into its token, and one shared parser
-tells a flag from a positional. The [design](design.md) says where each
-lives and how a Wrapper joins.
+agreed in this document first: a second test holds the table to this
+document (the Verb tables, the twins, the flags, the compound Verbs, and
+the omissions and link types in "What differs by platform"), so a change
+to either without the other fails. One shared function turns a Tracker
+Schema name into its token, and one shared parser tells a flag from a
+positional. The [design](design.md) says where each lives and how a
+Wrapper joins.
 
 ## Alternatives ruled out
 

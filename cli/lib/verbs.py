@@ -12,15 +12,18 @@ is the grammar as data, so that no Wrapper carries a copy that can drift:
   WRAPPERS     -- the three Wrappers: what `<where>` stands for on each,
                   and where its handlers are once it is built on the
                   grammar.
+  LINK_TYPES   -- the link types `issue link` takes on each Wrapper.
   omission()   -- why a Wrapper omits a Verb its platform cannot do.
   walk()       -- read an invocation: the Verb its leading words name, and
                   the arguments left over.
   lookup()     -- the Verb or Verb Group that words name, for help.
+  usage_error() -- a Verb's own refusal, in the shape of every other.
   coverage_problems() -- what keeps a Wrapper from implementing every row
                   or omitting it with a reason.
 
-It reads nothing and prints nothing. lib.verb_arguments parses what
-walk() leaves over.
+It touches no tracker, file, or network, prints nothing, and never exits;
+declared() alone imports the module a Wrapper names. lib.verb_arguments
+parses what walk() leaves over.
 """
 
 from __future__ import annotations
@@ -131,7 +134,6 @@ class Wrapper:
       built on the grammar (see declared()); None until then.
     """
     name: str
-    platform: str
     where: Tuple[str, ...]
     handlers: Optional[str] = None
 
@@ -143,6 +145,7 @@ class Verb:
     words -- the Wrapper Keywords that name the Verb.
     slots -- its positionals, in order, `<where>` unexpanded.
     act -- the kind of act; act_note says where one call is graver.
+    steps -- on a compound Verb, the steps it takes, in order.
     has_twin -- an `issue any` twin exists, so this Verb checks that the
       Issue is the caller's.
     default -- on a twin, the name of the Verb it is the twin of.
@@ -152,6 +155,7 @@ class Verb:
     act: str
     act_note: str = ""
     flags: Tuple[Flag, ...] = ()
+    steps: Tuple[str, ...] = ()
     has_twin: bool = False
     default: Optional[str] = None
 
@@ -176,6 +180,13 @@ class Verb:
         check, and `issue claim`. Each turns on whose Issue it is, and
         that ID cannot say."""
         return self.checks_ownership or self.name == "issue claim"
+
+    @property
+    def compound(self) -> bool:
+        """True for a Verb made of other Verbs' steps. It names them in
+        its help, is safe to run again after a partial failure, and is
+        granted as its strictest step would be."""
+        return bool(self.steps)
 
     @property
     def kind_of_act(self) -> str:
@@ -261,7 +272,7 @@ def _flag(name: str, value: str, repeatable: bool = False) -> Flag:
 
 
 def _verb(usage: str, act: str, note: str = "", flags: Tuple[Flag, ...] = (),
-          twin: bool = False) -> Verb:
+          steps: Tuple[str, ...] = (), twin: bool = False) -> Verb:
     """A row, from its usage line as the proposal writes it."""
     parts = usage.split()
     first_slot = next((position for position, part in enumerate(parts)
@@ -269,7 +280,7 @@ def _verb(usage: str, act: str, note: str = "", flags: Tuple[Flag, ...] = (),
     return Verb(
         words=tuple(parts[:first_slot]),
         slots=tuple(_slot(part) for part in parts[first_slot:]),
-        act=act, act_note=note, flags=flags, has_twin=twin,
+        act=act, act_note=note, flags=flags, steps=steps, has_twin=twin,
     )
 
 
@@ -329,7 +340,9 @@ _ISSUE = (
     _verb("issue parent set <where> <issue> <parent>", CHANGE, twin=True),
     _verb("issue parent clear <where> <issue>", CHANGE, twin=True),
     _verb("issue parent create <where> <kind> <priority> <state> <issue>... "
-          "<issue-file>", CHANGE, flags=_CREATE_FLAGS, twin=True),
+          "<issue-file>", CHANGE, flags=_CREATE_FLAGS,
+          steps=("file the parent", "put each named Issue under it"),
+          twin=True),
     _verb("issue move <where> <state> <issue> <note-file>", CHANGE,
           twin=True),
     _verb("issue close <where> <close-reason> <issue> <reason-file>", CHANGE,
@@ -337,13 +350,23 @@ _ISSUE = (
     _verb("issue reopen <where> <state> <issue> <reason-file>", CHANGE,
           twin=True),
     _verb("issue duplicate <where> <issue> <canonical> <reason-file>", CHANGE,
+          steps=("link the Issue to the canonical one",
+                 "close it with the duplicate Close Reason"),
           twin=True),
     _verb("issue supersede <where> <issue> <successor> <reason-file>", CHANGE,
+          steps=("link the Issue to its successor",
+                 "close it with the superseded Close Reason"),
           twin=True),
     _verb("issue merge <where> <survivor> <other>... <body-file>", DESTROY,
+          steps=("rewrite the survivor's description from the file",
+                 "close each other Issue, pointing to the survivor"),
           twin=True),
     _verb("issue human-input request <where> <state> <issue> <note-file>",
-          CHANGE, twin=True),
+          CHANGE,
+          steps=("mark the Issue", "record who and why",
+                 "release the caller's claim, if it holds one",
+                 "leave the Issue in the state named"),
+          twin=True),
     _verb("issue human-input clear <where> <issue>", CHANGE, twin=True),
     _verb("issue delete <where> <issue>", DESTROY, twin=True),
 )
@@ -357,11 +380,11 @@ _TRACKER = (
 
 def _twin(default: Verb) -> Verb:
     """The `issue any` twin of a default Verb: the same arguments, flags,
-    and kind of act, and no check that the Issue is the caller's."""
+    kind of act, and steps, and no check that the Issue is the caller's."""
     return Verb(
         words=("issue", "any", *default.words[1:]), slots=default.slots,
         act=default.act, act_note=default.act_note, flags=default.flags,
-        default=default.name,
+        steps=default.steps, default=default.name,
     )
 
 
@@ -376,20 +399,34 @@ _BY_NAME: Dict[str, Verb] = {row.name: row for row in VERBS}
 
 WRAPPERS: Dict[str, Wrapper] = {
     "bdw": Wrapper(
-        "bdw", "Beads",
-        # The workspace is the current directory's `.beads/`, and the
-        # Actor comes from the session.
+        "bdw",
+        # Beads: the workspace is the current directory's `.beads/`, and
+        # the Actor comes from the session.
         where=(),
     ),
     "ghw": Wrapper(
-        "ghw", "GitHub",
-        # The repo, then the Forge identity the call acts as.
+        "ghw",
+        # GitHub: the repo, then the Forge identity the call acts as.
         where=("repo", "identity"),
     ),
     "fjw": Wrapper(
-        "fjw", "Forgejo",
+        "fjw",
+        # Forgejo: as ghw.
         where=("repo", "identity"),
     ),
+}
+
+# The link types `issue link` takes on each Wrapper: a closed set the
+# platform owns, defined here so that a type two platforms share has one
+# name on both. `blocked-by` is the shared one and the one that blocks: it
+# takes an Issue out of ready work, which is why `issue link add` is a
+# change for it and an addition otherwise.
+BLOCKED_BY = "blocked-by"
+BLOCKING_LINK_TYPES = frozenset({BLOCKED_BY})
+LINK_TYPES: Dict[str, Tuple[str, ...]] = {
+    "bdw": (BLOCKED_BY, "relates-to", "discovered-from"),
+    "ghw": (BLOCKED_BY,),
+    "fjw": (BLOCKED_BY,),
 }
 
 # A Verb a platform cannot do, which its Wrapper omits, with the reason a
@@ -407,10 +444,9 @@ _OMITTED_VERBS: Dict[str, Tuple[Tuple[Tuple[str, ...], str], ...]] = {
 }
 
 # A flag a platform cannot honour, which its Wrapper refuses with the
-# reason and never ignores, on every Verb that takes it.
-_OMITTED_FLAGS: Dict[str, Dict[str, str]] = {
-    "fjw": {"parent": "Forgejo has no sub-issues"},
-}
+# reason and never ignores, on every Verb that takes it: wrapper, then
+# flag name, then the reason. The proposal agrees none yet.
+_OMITTED_FLAGS: Dict[str, Dict[str, str]] = {}
 
 
 def verb(name: str) -> Verb:
@@ -419,9 +455,19 @@ def verb(name: str) -> Verb:
     return _BY_NAME[name]
 
 
-def omission(wrapper: str, row: Verb) -> Optional[str]:
-    """Why `wrapper` omits `row`, or None where its platform can do it."""
-    name = row.default or row.name
+def omission(wrapper: str, node: Union[Verb, "Group"]) -> Optional[str]:
+    """Why `wrapper` omits `node`, or None where its platform can do it.
+
+    A Verb Group is omitted when every Verb beneath it is, so that help
+    can list it once and an invocation that stops in it gets the reason.
+    """
+    if isinstance(node, Group):
+        beneath = [omission(wrapper, row) for row in VERBS
+                   if node.words and row.words[:len(node.words)] == node.words]
+        if beneath and all(beneath):
+            return "; ".join(dict.fromkeys(beneath))
+        return None
+    name = node.default or node.name
     for names, reason in _OMITTED_VERBS.get(wrapper, ()):
         if name in names:
             return reason
@@ -479,13 +525,24 @@ def _unknown_word(wrapper: str, level: Sequence[str], known: Iterable[str],
     return UsageError(message, help=_help_call(wrapper, level))
 
 
+def _checked(wrapper: str, words: Sequence[str]) -> None:
+    """Refuse a caller's own mistake loudly: a Wrapper the table does not
+    hold, or one string where a list of words belongs (which would be
+    read letter by letter)."""
+    if wrapper not in WRAPPERS:
+        raise KeyError(f"not a Wrapper of the Verb grammar: {wrapper!r}")
+    if isinstance(words, str):
+        raise TypeError("the words of an invocation are a list, not a string")
+
+
 def lookup(wrapper: str, words: Sequence[str]) -> Union[Verb, Group]:
     """What `words` name: a Verb, or a Verb Group (the root for no words).
 
-    This is help's reading of its words. A Verb a Wrapper omits is still
-    found, since help lists it with its reason. Raises UsageError at the
-    first word that names nothing.
+    This is help's reading of its words. A Verb or Verb Group a Wrapper
+    omits is still found, since help lists it with its reason (see
+    omission()). Raises UsageError at the first word that names nothing.
     """
+    _checked(wrapper, words)
     node = _TREE
     for position, word in enumerate(words):
         level = words[:position]
@@ -505,11 +562,20 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
 
     `argv` is everything after the Wrapper's own name. Raises UsageError
     where the words name no Verb: a flag before the Verb, a word that
-    names nothing, a Verb Group with nothing after it, or a Verb that
-    `wrapper` omits.
+    names nothing, a Verb Group with nothing after it, or a Verb or Verb
+    Group that `wrapper` omits.
     """
+    _checked(wrapper, argv)
     node = _TREE
     taken: List[str] = []
+
+    def omitted(what: Union[Verb, Group], noun: str) -> Optional[UsageError]:
+        reason = omission(wrapper, what)
+        if reason is None:
+            return None
+        return UsageError(f"{wrapper} has no `{what.name}`{noun}: {reason}",
+                          help=_help_call(wrapper, taken))
+
     for word in argv:
         if isinstance(node, Verb):
             break
@@ -520,33 +586,45 @@ def walk(wrapper: str, argv: Sequence[str]) -> Tuple[Verb, List[str]]:
                 help=_help_call(wrapper, taken),
             )
         if word not in node:
-            raise _unknown_word(wrapper, taken, node, word)
+            # Beneath a Verb Group the Wrapper omits, the reason is the
+            # answer, whatever the word.
+            raise (omitted(Group(tuple(taken), tuple(node)), " Verbs")
+                   or _unknown_word(wrapper, taken, node, word))
         node = node[word]
         taken.append(word)
     if not isinstance(node, Verb):
+        group = Group(tuple(taken), tuple(node))
         what = (f"`{_call(wrapper, taken)}` is a Verb Group, not a Verb"
                 if taken else f"`{wrapper}` needs a Verb")
-        raise UsageError(f"{what}: it runs nothing",
-                         help=_help_call(wrapper, taken))
-    reason = omission(wrapper, node)
-    if reason is not None:
-        raise UsageError(
-            f"{wrapper} has no `{node.name}`: {reason}",
-            help=_help_call(wrapper, taken),
-        )
+        raise (omitted(group, " Verbs")
+               or UsageError(f"{what}: it runs nothing",
+                             help=_help_call(wrapper, taken)))
+    refusal = omitted(node, "")
+    if refusal is not None:
+        raise refusal
     return node, list(argv[len(taken):])
+
+
+def usage_error(wrapper: str, row: Verb, message: str) -> UsageError:
+    """A refusal of a call to `row` on `wrapper`, carrying the Verb's
+    usage line and its help call: the shape the parser's refusals have,
+    for the ones a Verb makes itself (a value that is no token of the
+    Tracker Schema, say)."""
+    return UsageError(message, usage=row.usage(wrapper),
+                      help=_help_call(wrapper, row.words))
 
 
 # ---------------------------------------------------------------------------
 # Every Wrapper implements each row or omits it with a reason
 # ---------------------------------------------------------------------------
 
-def coverage_problems(wrapper: str, handled: Iterable[str],
+def coverage_problems(wrapper: str, handled: Union[Mapping[str, object], Iterable[str]],
                       unbuilt: Optional[Mapping[str, str]] = None) -> List[str]:
     """What keeps `wrapper` from covering the table, one line each; empty
     when every row is accounted for exactly once.
 
-    handled -- the names of the Verbs the Wrapper implements.
+    handled -- the Verbs the Wrapper implements: a mapping from each
+      Verb's name to the callable it runs, or the names alone.
     unbuilt -- the names of the Verbs it has not built yet, each with the
       ID of the Issue that builds it: how a Wrapper stays honest while it
       is built one change at a time.
@@ -554,9 +632,14 @@ def coverage_problems(wrapper: str, handled: Iterable[str],
     A row the Wrapper's platform cannot do is neither: the table holds
     that omission and its reason.
     """
-    handled = set(handled)
     unbuilt = dict(unbuilt or {})
     problems: List[str] = []
+    if isinstance(handled, Mapping):
+        for name, handler in sorted(handled.items()):
+            if not callable(handler):
+                problems.append(f"{wrapper} implements `{name}` with "
+                                f"something that cannot be called")
+    handled = set(handled)
     for name in sorted((handled | set(unbuilt)) - set(_BY_NAME)):
         problems.append(f"{wrapper} names a Verb the table does not hold: "
                         f"`{name}`")
@@ -564,7 +647,7 @@ def coverage_problems(wrapper: str, handled: Iterable[str],
         problems.append(f"{wrapper} both implements `{name}` and lists it "
                         f"as not built")
     for name, issue in sorted(unbuilt.items()):
-        if not str(issue).strip():
+        if not (isinstance(issue, str) and issue.strip()):
             problems.append(f"{wrapper} lists `{name}` as not built without "
                             f"the Issue that builds it")
     for row in VERBS:
@@ -584,9 +667,10 @@ def declared(wrapper: str) -> Optional[Tuple[Mapping[str, object], Mapping[str, 
     not built on the grammar.
 
     A Wrapper built on the grammar names its handlers module in WRAPPERS.
-    That module holds HANDLERS, a mapping from a Verb's name to what the
-    Wrapper runs for it, and may hold UNBUILT, a mapping from the name of
-    a Verb not built yet to the ID of the Issue that builds it.
+    That module holds HANDLERS, a mapping from a Verb's name to the
+    callable the Wrapper runs for it, and may hold UNBUILT, a mapping
+    from the name of a Verb not built yet to the ID of the Issue that
+    builds it.
     """
     module_name = WRAPPERS[wrapper].handlers
     if module_name is None:
