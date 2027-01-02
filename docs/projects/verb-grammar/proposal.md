@@ -91,9 +91,7 @@ Every read prints one JSON document, with exact times.
   (who holds it and since when), whether it waits on a person (who asked
   and why), the Close Reason and its reason on a closed Issue, the times
   it was created, updated, and closed, the description, and the comments,
-  each with its ID. `--comments=<n>` keeps only the latest `n`. An Issue
-  whose Issue State is recorded nowhere, or twice, reads as having none,
-  and no `--state=` matches it.
+  each with its ID. `--comments=<n>` keeps only the latest `n`.
 - `issue list` is a complete enumeration by structured fields. A row holds
   what `issue show` returns except the description and the comments, so a
   pass over a tracker needs no `issue show` per Issue. Rows come in
@@ -164,13 +162,9 @@ What each write carries:
   are required positionals, so no Issue is filed without all three; the
   state is an open one. Flags: `--label=` (repeatable; the Wrapper refuses
   a filing that lacks a label the Tracker Schema requires of every Issue),
-  `--parent=`, `--blocked-by=` (repeatable), so that an Issue which
-  must wait is never ready work between two calls, and
-  `--discovered-from=`, the Issue whose work surfaced this one. That last
-  is provenance and blocks nothing; it is recorded in the platform's own
-  link, and a Wrapper whose platform has none refuses the flag, since the
-  description's why already carries it. The Wrapper refuses a file with
-  no description: no Issue is empty. It prints the new Issue's ID.
+  `--parent=`, and `--blocked-by=` (repeatable), so that an Issue which
+  must wait is never ready work between two calls. It prints the new
+  Issue's ID.
 - **`issue comment`** adds to the Issue's log. `edit` and `delete` exist so
   that a project can grant them case by case; the skills still treat
   comments as append-only. `<comment>` is the comment's ID as `issue show`
@@ -194,8 +188,7 @@ What each write carries:
   Verb because it names no Issue State: a repo's Tracker Schema may not
   have one.
 - **`issue edit`** has one Verb per field. `title` takes a file holding the
-  title on one line, and `body` a file holding the description only,
-  which is refused when empty.
+  title on one line, and `body` a file holding the description only.
 - **`issue label add`** takes a label the Issue Label Schema declares.
   **`issue label remove`** takes any label the Issue carries, so that an
   undeclared one can be taken off. Both refuse a Stand-in Label (a kind, a
@@ -206,8 +199,7 @@ What each write carries:
   types its platform has. A blocking link takes an Issue out of ready
   work, and the link type comes before the Issues so that a rule can
   grant the other types and hold that one back. `remove` removes only a
-  link of the type named. Adding a link that is already there, and
-  removing one that is not, change nothing and exit 0.
+  link of the type named.
 - **`issue parent`** is apart from the other links, so one rule covers
   every Verb that changes what an Issue sits under. `create` files a new
   parent and puts the named Issues under it in one call, and takes the
@@ -220,9 +212,7 @@ What each write carries:
   duplicate without a link to the one it duplicates. On an Issue that is
   already closed with no Close Reason recorded (closed by a merged pull
   request, or by hand), it records the Close Reason and the reason; where
-  one is recorded, it changes nothing. Every Verb that closes an Issue
-  also removes the mark that it waits on a person, so that an Issue
-  closed while marked does not leave ready work when it is reopened.
+  one is recorded, it changes nothing.
 - **`issue duplicate`, `issue supersede`, and `issue merge`** close with
   the Close Reasons whose tokens are `duplicate` and `superseded`, which
   the default Tracker Schema declares. A Tracker Schema is its repo
@@ -231,9 +221,7 @@ What each write carries:
   `issue close` refuses the two only where the schema declares them.
 - **`issue merge`** takes the survivor's new description. Each other Issue
   is closed with the duplicate Close Reason, a link to the survivor, and a
-  reason the Wrapper writes that names it. It moves nothing else: the
-  children and links of an Issue it closes stay with that Issue, and its
-  output lists them.
+  reason the Wrapper writes that names it.
 - **`issue reopen`** names the Issue State the Issue returns to, since a
   closed Issue holds no open state, and carries its reason.
 - **`issue human-input request`** marks the Issue as waiting on a person,
@@ -474,11 +462,6 @@ strictest step would be. Safe to run again is the Wrapper's work, not the
 platform's gift: it looks for what an earlier run left before it repeats a
 step. Where a compound Verb fits, a skill names it and not its steps.
 
-The same holds for any Verb that a Wrapper carries out in more than one
-write on its platform, compound or not. One that stops after some of its
-writes exits 5, says which landed, and is finished by the same call run
-again.
-
 A Verb that splits one Issue into several is proposed and not yet in the
 grammar (`agent-tooling-yi0j`, add a split Verb with the manifest format
 it needs).
@@ -513,12 +496,6 @@ it needs).
   makes the check, or `issue claim`, under the fallback Actor ID: the
   session's environment is what has to change, and the message says to
   report it.
-- **A Verb asked for what already holds changes nothing and exits 0,**
-  and says so: a link that is there, a link to remove that is not, a
-  close already recorded, a label the Issue already carries. It answers
-  that before it checks whose Issue it is, so a Verb run again after it
-  finished is never refused for an Issue that stopped being the caller's
-  when the first run closed it.
 
 ## How a Wrapper may differ
 
@@ -537,12 +514,6 @@ The departures known today:
 - **The values of a closed set the platform owns,** such as link types.
   A value that two platforms share has one name on both.
 - **A Verb the platform cannot do,** which its Wrapper omits.
-- **Fields only the platform has.** A read may return, under one key
-  named for the platform (`beads` on bdw), what the platform holds and no
-  Verb writes, so that it stays readable. This one is not forced by the
-  platform: it keeps what a tracker already holds in reach once its
-  Wrapper is the only way in. The platform-neutral skills name no such
-  key; a platform skill says what is under it.
 
 There is no platform-only Verb. A Verb that matters to one platform joins
 the grammar, and the other Wrappers omit it with a reason. A flag or a
@@ -567,18 +538,15 @@ guarantees on its platform; the differences that matter are here.
 
 | Verb | bdw (Beads) | ghw (GitHub) | fjw (Forgejo) |
 |---|---|---|---|
-| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds. Beads gives the claim a lease, which bdw neither reads nor renews: a claim holds until it is released. The state named is set in its Stand-in Label, in the same write where Beads takes both at once and in a second otherwise | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
+| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is set in its Stand-in Label, in a second write | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
 | `issue release` | clears the claim, which returns Beads' status to open, and sets the Stand-in Label of the state named | removes the claim and moves the Issue | as ghw |
 | `issue move` | the state's Stand-in Label | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
-| `issue create --discovered-from=` | Beads' `discovered-from` link, made in the filing call | refused: GitHub has no such link, and the description's why carries it | as ghw |
-| `issue comment add` | a Beads comment. Beads also has a notes field, which no Verb writes; what it already holds is returned by `issue show` under `beads` | a comment | a comment |
 | `issue comment edit`, `delete` | omitted: comments are add-only | present | present; a comment's ID is unique across the repo |
 | `issue parent` Verbs | Beads' parent and child | sub-issues | omitted: no sub-issues |
 | `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by`, and `relates-to` once GitHub's own link of that name is confirmed | `blocked-by` |
 | `issue duplicate`, `supersede` | Beads' own duplicate and supersede links, with the reason in the Issue's log, since Beads' commands take none | duplicate: GitHub's own duplicate link and close reason; supersede: a comment naming the successor, and GitHub's nearest close reason | a comment naming the other Issue |
-| `issue list` rows | worked out from one read of the listed Issues, so a row names an Issue's children and the Issues it blocks only among those listed: the open ones, unless closed Issues are listed too | | |
 | `issue search` | Beads' own query over titles and descriptions | GitHub's search, whose rate limit sets the cap on lines | Forgejo's search, which also covers comments |
-| `issue close` | the Close Reason's Stand-in Label, and the reason text in Beads' own close reason; on an Issue that is already closed the reason text goes in a comment, since Beads sets its close reason only when it closes | the Stand-in Label, GitHub's nearest close reason, and `Closed` on a linked board | the Stand-in Label; refused while an open Issue blocks this one, as Forgejo itself refuses it, and so are `issue duplicate`, `supersede`, and `merge` |
+| `issue close` | the Close Reason's Stand-in Label, and the reason text in Beads' own close reason | the Stand-in Label, GitHub's nearest close reason, and `Closed` on a linked board | the Stand-in Label; refused while an open Issue blocks this one, as Forgejo itself refuses it, and so are `issue duplicate`, `supersede`, and `merge` |
 | `issue delete` | Beads' delete, which also rewrites the mentions of the Issue in the Issues linked to it | needs rights that an agent's Forge identity may not have | as ghw, and refuses an ID that names a pull request |
 | `tracker` Verbs | the Issue Kinds Beads must be told of; Beads has no list of labels apart from the ones in use, and its priorities are fixed | labels and the linked board | labels, which Forgejo shares with pull requests; there is no board |
 
@@ -598,13 +566,10 @@ only claimed, unclaimed, or closed, and on bdw:
 - `issue list` filters by state itself, and leaves a waiting Issue out
   of ready work itself, since Beads' own ready query knows neither the
   state label nor the waiting mark;
-- an Issue filed under a parent is filed with Beads' label inheritance
-  turned off, since Beads otherwise copies the parent's labels to a new
-  child, its Stand-in Labels among them. A filing therefore names every
-  label the new Issue carries.
-
-How each bdw Verb does this, and what Beads can do that no Verb reaches,
-is in the [bdw rebuild proposal](../bdw/rebuild-proposal.md).
+- an Issue filed under a parent needs its own state label set and any
+  label it inherited from the parent removed, if Beads copies a parent's
+  labels to a new child as reported upstream (to confirm when bdw is
+  scoped).
 
 ## Names that needed judgement
 
@@ -642,6 +607,80 @@ to either without the other fails. One shared function turns a Tracker
 Schema name into its token, and one shared parser tells a flag from a
 positional. The [design](design.md) says where each lives and how a
 Wrapper joins.
+
+## Proposed changes, not yet ratified
+
+Scoping bdw found that the grammar above needs the changes below
+([bdw's rebuild proposal](../bdw/rebuild-proposal.md#changes-to-the-grammar)
+argues each). None is ratified, and none is made in the text above or in
+the shared Verb table. Once the maintainer has ruled on them,
+`agent-tooling-u9n.37` (the grammar and the shared Verb table take the changes bdw's
+scoping proposed) folds the ratified ones into this document and the
+table in one change, and this part of the section goes.
+
+For every Wrapper:
+
+- **A Verb that closes an Issue removes the mark that it waits on a
+  person,** so that an Issue closed while marked does not leave ready
+  work when it is reopened.
+- **A Verb that stops after some of its writes exits 5,** says which
+  landed, and is finished by the same call run again. That holds for any
+  Verb a Wrapper carries out in more than one write on its platform,
+  compound or not.
+- **A Verb asked for what already holds changes nothing and exits 0,**
+  and says so: a link that is there, a link to remove that is not, a
+  close already recorded, a label the Issue already carries. It answers
+  that before it checks whose Issue it is, so a Verb run again after it
+  finished is never refused for an Issue that stopped being the caller's
+  when the first run closed it.
+- **`issue create` takes a flag, `--discovered-from=<issue>`,** the
+  Issue whose work surfaced the new one. It is provenance and blocks
+  nothing. It is recorded in the platform's own link, and a Wrapper whose
+  platform has none refuses the flag, since the description's why
+  already carries it: bdw records Beads' `discovered-from` link in the
+  filing call, and ghw and fjw refuse it.
+- **`issue create` and `issue edit body` refuse an empty description.**
+- **`issue merge` moves nothing but what it says.** The children and
+  links of an Issue it closes stay with that Issue, and its output lists
+  them.
+- **An Issue whose Issue State is recorded nowhere, or twice, reads as
+  having none,** and no `--state=` filter matches it.
+
+Under "How a Wrapper may differ":
+
+- **Fields only the platform has.** A read may return, under one key
+  named for the platform (`beads` on bdw), what the platform holds and
+  no Verb writes, so that it stays readable. This departure is not
+  forced by the platform: it keeps what a tracker already holds in reach
+  once its Wrapper is the only way in. The platform-neutral skills name
+  no such key; a platform skill says what is under it.
+
+The bdw cells of "What differs by platform":
+
+- **`issue claim`:** Beads gives the claim a lease, which bdw neither
+  reads nor renews: a claim holds until it is released. The state named
+  is set in its Stand-in Label, in the same write where Beads takes both
+  at once and in a second otherwise.
+- **`issue comment add`,** a new row: a Beads comment. Beads also has a
+  notes field, which no Verb writes; what it already holds is returned
+  by `issue show` under `beads`.
+- **`issue close`:** on an Issue that is already closed the reason text
+  goes in a comment, since Beads sets its close reason only when it
+  closes.
+- **`issue list` rows,** a new row: worked out from one read of the
+  listed Issues, so a row names an Issue's children and the Issues it
+  blocks only among those listed: the open ones, unless closed Issues
+  are listed too.
+- **The names of the Stand-in Labels on Beads:** `state:<token>` and
+  `close-reason:<token>`, with a colon, which is Beads' own form for
+  such a label; the waiting mark stays `human`. Whether every Wrapper
+  uses one separator is one ruling for all three, and bdw can follow a
+  slash.
+- **Label inheritance.** The text under the table leaves it "to confirm
+  when bdw is scoped". Confirmed: an Issue is filed with Beads' label
+  inheritance turned off, since Beads otherwise copies the parent's
+  labels to a new child, its Stand-in Labels among them. A filing
+  therefore names every label the new Issue carries.
 
 ## Alternatives ruled out
 

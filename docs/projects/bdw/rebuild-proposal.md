@@ -20,8 +20,9 @@ every Verb's name, usage line, arguments, help form, and exit codes, and
 this one says only what the grammar leaves to the Wrapper. That is which
 bd commands each Verb runs, what each Verb guarantees and refuses on
 Beads, what bd can do that no Verb reaches, and the order the work is done
-in. Where this proposal needed the grammar changed, the change is made in
-the grammar proposal and listed under
+in. Where this proposal needs the grammar changed, the change is
+proposed in the grammar proposal, in its section for changes not yet
+ratified, and listed under
 [Changes to the grammar](#changes-to-the-grammar).
 Capitalized terms are defined in [`LEXICON.md`](../../../LEXICON.md).
 
@@ -53,9 +54,11 @@ Gone when the work is finished:
 - The tables of bd's read commands and read flags. Whether a call is a
   read comes from its Verb's row in the shared Verb table, and so does
   whether it pushes.
-- The refusals of `--actor` and the database-switching flags. Nothing
-  reaches bd that bdw did not build itself, so a flag no usage line
-  defines is refused like any other, exit 2.
+- The refusals of `--actor` and the database-switching flags. No
+  argument reaches bd that bdw did not build itself, so a flag no usage
+  line defines is refused like any other, exit 2. A caller-set
+  `BEADS_DIR` still moves bd to another database, and with it the
+  `TRACKER.md` bdw reads (`agent-tooling-24u`, a Known gap today).
 - bd's own stderr reaching the caller line by line. bdw reads bd's output
   and prints its own. bd's hints, which name raw `bd` commands, and its
   housekeeping lines are not shown. When bd fails, its reason is printed
@@ -64,9 +67,10 @@ Gone when the work is finished:
 ## Shape of the code
 
 `cli/bdw` stays one executable. It finds the Verb by walking the shared
-Verb table, parses the arguments with the shared parser
-(`agent-tooling-u9n.29`, the shared Verb table, its test, the token
-function, and the argument parser), and calls the Verb's function in a
+Verb table, parses the arguments with the shared parser (both on `main`
+since `agent-tooling-u9n.29`, the shared Verb table, its test, the token
+function, and the argument parser; [their design](../verb-grammar/design.md)
+says what a Wrapper registers), and calls the Verb's function in a
 new package, `cli/lib/beads/`. That package holds:
 
 - the one place bd is run: the Actor's environment, the two probes, JSON
@@ -152,6 +156,18 @@ function. The form is Beads' own: bd calls `<dimension>:<value>` a state
 label, and its `set-state` and `state` commands write and read that form.
 bdw does not use `set-state`, which files an event Issue for every change.
 
+**The separator is a colon,** for three reasons. It is bd's own form, so
+bd's `state` command and its label filters read what bdw writes. This
+repo's Area Labels already use it (`area:wrappers`), so every label with
+two parts reads one way. And Beads has nothing the other choice would
+buy: a slash earns its place on Forgejo, where a label with a slash
+sits in an exclusive scope and the server itself keeps an Issue to one
+value, and Beads has no exclusive labels, so bdw does that arithmetic
+itself whatever the separator. ghw's scoping proposes the colon too. If
+one separator is ruled for every Wrapper and it is the slash, bdw can
+follow it: the cost is that bd's own `state` command no longer reads
+the labels, which no Verb depends on.
+
 - **One value at a time.** Every Verb that names a state or a Close Reason
   first reads the Issue, then removes every `state:` and `close-reason:`
   label it carries and adds the one it was given, in one `bd update`. So
@@ -195,6 +211,7 @@ the same call run again finishes the work and repeats nothing.
 | `issue move` | the note; the state label | the note without the move | as release |
 | `issue human-input request` | the `human` label and the state label in one `bd update`; the note; the release, if the caller holds the claim | marked and still claimed | as release |
 | `issue close` | the Close Reason label in, and the state label and `human` out, in one `bd update`; `bd close` with the reason file | see below | the close lands |
+| `issue close` on an Issue already closed with no Close Reason label | the reason, as a comment; the Close Reason label in, and any state label or `human` out | the reason written and no label | the comment is found and not written twice, and the label lands |
 | `issue reopen` | the reason, as a comment; `bd reopen`; the state label in and the Close Reason label out | closed with the reason written, or open and still carrying its Close Reason label | the rest lands |
 | `issue duplicate`, `issue supersede` | the reason, as a comment; the labels, as for a close; `bd duplicate` or `bd supersede`, which links and closes | open, labelled as closed | the link and the close land |
 | `issue merge` | the survivor's description; then each other Issue, as `issue duplicate` | some of the others still open | the rest are closed |
@@ -224,8 +241,8 @@ What the orders alone do not give:
   of these, the check goes: the grammar does not ask for it.
 - **Work already done is skipped before the check on whose Issue it is.**
   A claimant that is not the filer stops being the owner of an Issue once
-  it is closed. So a second run of `issue close`, `issue duplicate`, or
-  `issue merge` first looks at whether each Issue is already closed as
+  it is closed. So a second run of `issue close`, `issue duplicate`,
+  `issue supersede`, or `issue merge` first looks at whether each Issue is already closed as
   asked, reports it as done, and checks only the Issues it still has to
   change.
 - **A note is not written twice.** Before it writes a note, bdw reads the
@@ -272,7 +289,7 @@ Issue (`bd show`), which the checks and the label arithmetic need.
 | `issue parent set`, `clear` | `bd update --parent=<id>`, `--parent=""` |
 | `issue parent create` | As in the table above. Takes the flags `issue create` takes |
 | `issue move` | The note and the label only. Beads' status does not change |
-| `issue close` | As in the table above. Refuses `duplicate` and `superseded` where the schema declares them. On an Issue already closed with no Close Reason label it adds the label, takes off a state label or `human` left on it, and writes the reason as a comment, since bd sets its close reason only when it closes. Where a Close Reason label is there, it changes nothing |
+| `issue close` | As in the table above. Refuses `duplicate` and `superseded` where the schema declares them. On an Issue already closed with no Close Reason label it writes the reason as a comment, since bd sets its close reason only when it closes, then adds the label and takes off a state label or `human` left on it. Where a Close Reason label is there, it changes nothing |
 | `issue reopen` | As in the table above. Its output says when the Issue still carries `human` from before it was closed |
 | `issue duplicate`, `supersede` | bd's own commands, which link and close. The reason goes in a comment, since neither command takes one and both leave bd's close reason empty |
 | `issue merge` | As in the table above. The reason bdw writes on each closed Issue names the survivor. It moves nothing else, and its output lists the children and links left with each closed Issue |
@@ -292,9 +309,10 @@ latest such comment who an Issue waits on and why, and the reason of a
 close that bd's own close reason does not hold.
 
 **Omitted.** `issue comment edit`, `issue comment delete`, and their two
-twins. Each exits 2 and says: Beads' comments can be added and never
-changed or removed; add a comment that corrects the earlier one. `help`
-lists the four in a section of their own with that reason.
+twins. Each exits 2 with the reason the shared Verb table holds for
+bdw, that Beads' comments are add-only. `help` lists the four in a
+section of their own with that reason, and adds what to do instead: add
+a comment that corrects the earlier one.
 
 **What help says beyond the shared usage line.** Each Verb's page states
 the bd commands it runs, in order; what it refuses; and, for a Verb with
@@ -500,6 +518,19 @@ bdw's link types are `blocked-by`, `relates-to`, and `discovered-from`.
   of another type, it exits 2 and names it. If the tests show that a pair
   can hold two links after all, `issue link remove` refuses such a pair,
   since bd could not be told which one to take.
+- **The Verbs that make bd's other links meet the same rule.**
+  `issue duplicate`, `issue supersede`, and `issue merge` link the Issue
+  to another, and `issue parent set` and `issue parent create` make bd's
+  parent link. Where the pair already holds a link of another type (a
+  duplicate is often already `relates-to` its canonical Issue), bd is
+  expected to refuse the second. So each of these Verbs looks for such a
+  link before any write and refuses, exit 2, with nothing written,
+  naming the link and `issue link remove`: taking a link off is more
+  than the Verb's words promise. `issue create` refuses `--parent=` and
+  `--discovered-from=` that name one Issue, and `issue parent create`
+  refuses a `--blocked-by=` or `--discovered-from=` that names an Issue
+  it is putting under the new parent. If the tests show that a pair
+  takes both links, these checks go.
 - **Links of other types that exist.** The database holds 10 links of
   bd's type `related`, which is not `relates-to`. `issue show` prints them
   under bd's name, no Verb removes them, and `tracker plan` counts them.
@@ -526,7 +557,15 @@ of is a custom Issue Kind.
     `closed`, links of a type outside bdw's three, and open gates.
 
   Each list of Issues is cut at a stated length and says how many it left
-  out. This is the check that `agent-tooling-u9n.23` (check that a repo's
+  out. ghw's scoping proposes a flag for this Verb,
+  `--schema-ref=<branch>`, that reads the Tracker Schema from a branch
+  so that an owner sees what a change would do before merging it
+  (`agent-tooling-u9n.36`, the grammar takes ghw's proposed changes,
+  once ratified). If it is ratified, bdw honours it: it reads that
+  branch's committed `TRACKER.md` through version control, in the
+  checkout that holds the database. That is the one place bdw would
+  read version control, and it answers the scenario under decision 4.
+  This is the check that `agent-tooling-u9n.23` (check that a repo's
   Beads holds what its Tracker Schema declares) asks for, and that Issue
   builds it.
 - **`tracker apply`** tells bd of each declared kind it does not know
@@ -573,7 +612,7 @@ until each is known.
 | Whether bd refuses to close on an open child or an open blocker, and whether `bd duplicate` and `bd supersede` refuse the same way | bdw checks for both before it writes, and puts the labels back if bd refuses anyway |
 | Whether a closed Issue takes a label and a comment | every Verb that closes sets the label first. Recording a Close Reason on an Issue that is already closed, and the reason comment of a reopen, need it; each reports bd's refusal if it comes |
 | What a reopen does to bd's close reason, to the assignee, and to a duplicate or supersede link; and whether an assignee left on an open Issue stops another Actor's claim | `issue show` prints what bd holds. If a left-over assignee gets in the way, `issue reopen` clears it |
-| Whether a pair of Issues can hold two links | see [Links](#links) |
+| Whether a pair of Issues can hold two links, for bdw's three types and for bd's parent, duplicate, and supersede links | see [Links](#links): every Verb that makes a link looks first |
 | Whether bd refuses a child under an Issue that is not an epic | bdw adds no check of its own (the maintainer ruled on 2026-11-24 that no kind is designated). If bd refuses, the refusal names `issue edit kind` |
 | Whether `--no-inherit-labels` stops every inherited label, and whether moving an Issue under a parent copies labels | the label arithmetic removes any `state:` or `close-reason:` label the Verb did not set, and `issue parent set` takes off what the move added |
 | Whether a repeated `bd duplicate`, `bd supersede`, `bd close`, or label write is a no-op or an error | bdw reads the Issue before each step and skips a step that has landed |
@@ -589,11 +628,18 @@ is verified on. Whether an agent may run them is a decision below.
 
 ## Changes to the grammar
 
-Seven, each made in the [Verb grammar proposal](../verb-grammar/proposal.md)
-with this document. The first three describe bdw. The last four bind ghw
-and fjw as well, and are the maintainer's to ratify before those Wrappers
-build on them; they ride this platform's branch, so they reach `main`
-only when it does unless they are taken there sooner.
+Seven, each proposed in the [Verb grammar proposal](../verb-grammar/proposal.md),
+under "Proposed changes, not yet ratified". None is made in the
+grammar's body or in the shared Verb table, which its test holds to that
+body. Once the maintainer has ruled, `agent-tooling-u9n.37` (the grammar and the shared
+Verb table take the changes bdw's scoping proposed) folds the ratified
+ones in, on `main`. The first three describe bdw. The last four bind ghw
+and fjw as well.
+
+The Issues of the breakdown are written to the proposed answer to each.
+One of them cannot be built ahead of its ruling: the shared parser
+refuses a flag the table does not hold, so `issue create` waits on `agent-tooling-u9n.37`
+for `--discovered-from=`.
 
 1. **A read may carry fields only its platform has.** Added to "How a
    Wrapper may differ": a Wrapper may return, under one key named for its
@@ -601,7 +647,7 @@ only when it does unless they are taken there sooner.
    kind of departure: the platform does not make the shared form
    impossible. The other way to keep 148 Issues' notes readable is to
    move every note into a comment.
-2. **The bdw cells of "What differs by platform"** now say what this
+2. **The bdw cells of "What differs by platform"** would say what this
    proposal settles: the claim's lease is neither read nor renewed;
    `issue comment add` has a row, and writes a Beads comment;
    `issue close` on an Issue that is already closed puts the reason in a
@@ -609,7 +655,7 @@ only when it does unless they are taken there sooner.
    among the Issues listed. `issue create --discovered-from=` has a row
    too, for change 6.
 3. **The sentence that left label inheritance "to confirm when bdw is
-   scoped"** now states the rule: an Issue is filed with Beads' label
+   scoped"** would state the rule: an Issue is filed with Beads' label
    inheritance turned off.
 4. **A Verb that closes an Issue removes the mark that it waits on a
    person.** Otherwise an Issue closed while marked, and later reopened,
@@ -651,20 +697,25 @@ the grammar's rulings replaced. The three `planned` rows in
 rulings are ratified (`agent-tooling-84n3.17`).
 
 Other open Issues the rebuild settles. Each is closed once its answer is
-on `main`: by `agent-tooling-84n3.18` (the platform's pull request on `main`) where an
-Issue before it settles the matter, and by `agent-tooling-84n3.19` (the pass-through
-retired) where that one does:
+on `main`, by the Issue its row names, and carries a blocking link to
+that Issue so that it is not built apart from the rebuild:
 
-| Issue | Settled by |
-|---|---|
-| `agent-tooling-cjvo.8` (a missing Issue exits 3) | `agent-tooling-84n3.4` (bdw walks the shared Verb table) |
-| `agent-tooling-3lo` (decide the lease procedure) | `agent-tooling-84n3.8` (bdw issue claim, release, and move): there is none |
-| `agent-tooling-u9n.30` (the Wrappers own the waiting label), bdw's half | `agent-tooling-84n3.9` (bdw issue human-input) sets and removes it; `agent-tooling-84n3.17` takes it out of this repo's Tracker Schema |
-| `agent-tooling-pyu5` (teach and grant moving, splitting, and merging a child) | `agent-tooling-84n3.11` (bdw issue link and parent) and `agent-tooling-84n3.13` (bdw issue duplicate, supersede, merge, delete). Splitting stays with `agent-tooling-yi0j` |
-| `agent-tooling-2e4x` (put reopen in a higher tier than close) | `agent-tooling-84n3.15` (the canonical rule set) asks for `issue reopen`; the old `bdw reopen` row goes with `agent-tooling-84n3.19` (the pass-through retired) |
-| `agent-tooling-u9n.24` (whether the canonical rules keep granting `set-state` and `update --status`) | `agent-tooling-84n3.15` drops the `set-state` row; `update --status` goes with `agent-tooling-84n3.19` |
-| `agent-tooling-9nx` (deny rows match Issue text that names a denied word) | `agent-tooling-84n3.19`: the rows that caused it go with the old spellings, and the Verbs take free text only in files |
-| `agent-tooling-j6x` (a shipped way to expand the canonical rule set) | `agent-tooling-84n3.15`: the new set is short enough to ship as literal rows, with nothing to expand |
+| Issue | Settled by | Closed by |
+|---|---|---|
+| `agent-tooling-cjvo.8` (a missing Issue exits 3) | `agent-tooling-84n3.4` (bdw walks the shared Verb table) | `agent-tooling-84n3.18` (the rebuilt bdw on `main` and installed) |
+| `agent-tooling-3lo` (decide the lease procedure) | `agent-tooling-84n3.8` (bdw issue claim, release, and move): there is none | `agent-tooling-84n3.18` |
+| `agent-tooling-pyu5` (teach and grant moving, splitting, and merging a child) | `agent-tooling-84n3.11` (bdw issue link and parent) and `agent-tooling-84n3.13` (bdw issue duplicate, supersede, merge, delete). Splitting stays with `agent-tooling-yi0j` (add a split Verb) | `agent-tooling-84n3.18` |
+| `agent-tooling-j6x` (a shipped way to expand the canonical rule set) | `agent-tooling-84n3.15` (the canonical rule set): the new set is short enough to ship as literal rows, with nothing to expand | `agent-tooling-84n3.18` |
+| `agent-tooling-2e4x` (put reopen in a higher tier than close) | `agent-tooling-84n3.15` asks for `issue reopen`; the old `bdw reopen` row goes with the pass-through | `agent-tooling-84n3.19` (the pass-through retired) |
+| `agent-tooling-u9n.24` (whether the canonical rules keep granting `set-state` and `update --status`) | `agent-tooling-84n3.15` drops the `set-state` row; `update --status` goes with the pass-through | `agent-tooling-84n3.19` |
+| `agent-tooling-9nx` (deny rows match Issue text that names a denied word) | the rows that caused it go with the old spellings, and the Verbs take free text only in files | `agent-tooling-84n3.19` |
+
+`agent-tooling-u9n.30` (the Wrappers own the waiting label) is settled
+only in part: `agent-tooling-84n3.9` (bdw issue human-input) sets and
+removes the label on Beads, and `agent-tooling-84n3.17` (the skills
+teach the Verbs) takes its declaration out of this repo's Tracker
+Schema. Its ghw and fjw halves are built elsewhere, so it stays open and
+the rebuild does not close it.
 
 ## Rollout
 
@@ -685,8 +736,11 @@ retire.
    this lands on the agent integration branch `integrate/grammar-bdw`.
 2. **The canonical rule set** (`skills/use-bd/rules.json`) is rewritten
    for the Verbs and keeps, in a list of their own, the rows for the old
-   spellings the skills teach today. Rows for old spellings no skill
-   teaches go now. Its test reads bdw's help for the Verbs: every Verb
+   spellings the skills teach today. Allow rows for old spellings no
+   skill teaches go now. Every deny row and every ask row on an old
+   spelling stays until the pass-through retires, whether or not a skill
+   names it: while `bdw delete`, `bdw sql`, or `bdw update --assignee`
+   still reach bd, the rows that stop them stay. Its test reads bdw's help for the Verbs: every Verb
    help lists has a row, and every row outside the old-spellings list
    names a Verb help knows. For the old-spellings list it keeps reading
    the skill text, as today, until the skills stop teaching them.
@@ -694,9 +748,9 @@ retire.
 
    | Tier | Verbs | Today |
    |---|---|---|
-   | allow | `help`, `orient`, the reads, `issue create`, `issue comment add`, `issue claim`, `issue release`, `issue move`, `issue edit`, `issue label`, `issue link`, `issue parent`, `issue close`, `issue duplicate`, `issue supersede`, `issue human-input`, `tracker plan` | their old spellings are allowed, except moving an Issue under a parent, which has no rule |
-   | ask | `issue any` (all 21 twins bdw has), `issue reopen`, `issue merge`, `issue delete`, `tracker apply`, `tracker prune` | `reopen` is allowed; `delete` is denied; setting a custom kind is asked for; the rest have no old spelling |
-   | deny | raw `bd` and `beads`, by name and by install path | the same |
+   | allow | `help`, `orient`, the reads, `issue create`, `issue comment add`, `issue claim`, `issue release`, `issue move`, `issue edit`, `issue label`, `issue link`, `issue parent`, `issue close`, `issue duplicate`, `issue supersede`, `issue human-input`, `tracker plan` | their old spellings are allowed |
+   | ask | `issue any` (all 21 twins bdw has), `issue reopen`, `issue merge`, `issue delete`, `tracker apply`, `tracker prune` | `reopen` is allowed; `delete` is denied; releasing another Actor's claim (`unclaim --force`) and setting a custom kind are asked for; the other twins' old spellings are the default Verbs' own, which are allowed; `merge` and `tracker prune` have none |
+   | deny | raw `bd` and `beads`, by name and by install path; and, until the pass-through retires, every old spelling denied today | the same |
 
    The allowed writes all make the check on whose Issue it is, or only
    add. A repo that wants more, a triage run that may relabel any Issue
@@ -704,7 +758,13 @@ retire.
 3. **This repo's rules** are regenerated from it in the same change.
 4. **Every other consumer's rules** are regenerated from the new set.
    The rows are text, and a row for a Verb that is not installed yet is
-   harmless, so this needs the rule set and not the install.
+   harmless, so this needs the rule set and not the install. A consumer
+   has more to change than its rules, and each is its owner's: its own
+   `PRIME.md` and `TRACKER.md` text that teaches an old spelling or
+   declares `human`, its own pass that labels its open Issues, and the
+   fact that an old spelling exits 2 once step 8 is installed. Each
+   consumer's owner is handed that list with the regenerated rules, and
+   step 8 is not installed before each has it.
 5. **The skills, `PRIME.md`, and the docs** move to the Verbs: the Beads
    lists under "Today's spellings" in create-issue and work-issue give way
    to `bdw help`, and use-bd stops teaching bd's commands.
@@ -717,8 +777,11 @@ retire.
    from the Issue itself, as `TRACKER.md` has it do today. The skills keep
    that sentence until the pass is done.
 8. **The pass-through retires:** the code, the old rows, use-bd's
-   remaining bd text, and the Known gap in [index.md](index.md). That is
-   one more pull request to `main`, and it is when ADR 0030 holds.
+   remaining bd text, and the Known gap in [index.md](index.md). It
+   lands on an agent integration branch like the rest, with the
+   `TRACKER.md` sentence that step 7 makes untrue, and reaches `main` in
+   one more pull request, the maintainer's to merge. That is when
+   ADR 0030 holds.
 
 **While the pass-through remains,** an old spelling can leave an Issue
 outside the rules above. `bdw create --parent` copies the parent's state
@@ -732,16 +795,20 @@ while `tracker plan` shows an open Issue without exactly one state label.
 
 ## The breakdown
 
-The Issues, in the order they are done. Each is one session's work, and
-each lands as one pull request. "After" is a blocking link in the tracker.
+The Issues, in the order they are done. Each is sized for one session
+and lands as one pull request into the agent integration branch, with
+these exceptions: order 16 is wide and may carry into a second session;
+order 15 is one change per consumer repo, each its owner's to take;
+order 17 is the maintainer's merge and install; and order 18 is writes
+to the tracker. "After" is a blocking link in the tracker.
 
 | # | Issue | What it delivers | After |
 |---|---|---|---|
 | 1 | `agent-tooling-84n3.3` | Tests that run real bd against a scratch database and answer [Not yet tested](#not-yet-tested) | |
-| 2 | `agent-tooling-84n3.4` | bdw walks the shared Verb table beside the pass-through; the `cli/lib/beads/` package and its bd runner; `help`; the refusals of Verbs omitted or not built yet; `docs/projects/bdw/design.md` | `agent-tooling-u9n.29` (the shared Verb table and parser) |
+| 2 | `agent-tooling-84n3.4` | bdw walks the shared Verb table beside the pass-through; the `cli/lib/beads/` package and its bd runner; `help`; the refusals of Verbs omitted or not built yet; `docs/projects/bdw/design.md` | `agent-tooling-u9n.29` (the shared Verb table and parser), which has landed |
 | 3 | `agent-tooling-84n3.5` | `orient` and `issue show`; the Tracker Schema as bdw reads it; the Stand-in Labels' names | 2 |
 | 4 | `agent-tooling-84n3.6` | `issue list`, with ready work, and `issue search` | 1, 3 |
-| 5 | `agent-tooling-84n3.7` | `issue create` and `issue comment add`; the label arithmetic | 1, 3 |
+| 5 | `agent-tooling-84n3.7` | `issue create` and `issue comment add`; the label arithmetic | 1, 3, `agent-tooling-u9n.37` (the grammar and the shared Verb table take bdw's proposed changes, once ratified) |
 | 6 | `agent-tooling-84n3.8` | `issue claim`, `release`, `move`, and their twins; the check on whose Issue it is | 5 |
 | 7 | `agent-tooling-84n3.9` | `issue human-input request` and `clear`, and their twins | 6 |
 | 8 | `agent-tooling-84n3.10` | `issue edit` and `issue label`, and their twins | 6 |
@@ -759,8 +826,10 @@ each lands as one pull request. "After" is a blocking link in the tracker.
 
 ## Decisions for the maintainer
 
-The plan above takes the proposed answer to each, so work does not wait
-on them; a different ruling changes the Issues named.
+The plan above takes the proposed answer to each, so the first Issues do
+not wait on them; a different ruling changes the Issues named. One
+ruling gates work: `issue create` (order 5) waits on the flag in
+decision 7.
 
 1. **May the test suite run real `bd` against a scratch database?**
    - Today: raw `bd` is denied to agents, and every bdw test uses a fake
@@ -802,11 +871,19 @@ on them; a different ruling changes the Issues named.
      Proposed: it writes the branch in the description's pick-up note.
      Why: a metadata Verb would be bdw's alone, and the pick-up note
      already says where the work stands.
-   - *`bdw prime`.* Today: it prints `.beads/PRIME.md`. Proposed: an agent
-     reads the file.
+   - *`bdw prime`.* Today: it prints `.beads/PRIME.md`, and bd's own
+     text where the file is missing. Proposed: an agent reads the file.
+     Scenario: a session starts in a repo whose `PRIME.md` was never
+     written; today `bdw prime` teaches it raw `bd` commands that its
+     rules deny, and after the rebuild use-bd points it to `bdw help`.
+     Why: printing a file needs no Verb, and bd's fallback text is wrong
+     for every agent.
    - *`bdw heartbeat`.* Today: use-bd's quirks file says to run it while
      a claim is held for long. Proposed: nothing renews a lease, and a
-     claim holds until released.
+     claim holds until released. Scenario: a session holds an Issue for
+     a day and never runs it; today and after the rebuild nothing
+     happens to its claim. Why: in bd 1.3.0 a lapsed lease changes
+     nothing that was observed, so renewing it is a step with no effect.
 
    The rest of the dropped rows are allowed today and taught by no skill.
 4. **Which `TRACKER.md` bdw reads.**
@@ -842,19 +919,47 @@ on them; a different ruling changes the Issues named.
      `issue any` twin, `issue merge`, and the two writing `tracker` Verbs
      are asked for.
    - Scenario: an unattended triage pass relabels an Issue it did not
-     file. Under the canonical set it is prompted, so a repo that runs
-     such passes allows those twins in its own layer.
+     file. Under the canonical set the call is asked for, which an
+     unattended session cannot answer, so a repo that runs such passes
+     allows those twins in its own layer.
    - Why: ADR 0031 (risky operations ship as Verbs, and Permission rules
      decide who runs them) has a rule set carry the safety that omission
      used to.
-7. **Grammar changes 4 to 7,** which bind ghw and fjw as well: a close
-   clears the waiting mark; the two exit-code rules; the
-   `--discovered-from=` flag; and the three silences filled. Each is
-   stated under [Changes to the grammar](#changes-to-the-grammar) with
-   its reason.
-   - Scenario for the flag: a sub-agent under the fallback Actor ID files
-     work it found. With the flag the link is recorded at filing. As a
-     second call, `issue link add` is refused and the provenance is lost.
+7. **Grammar changes 4 to 7,** which bind ghw and fjw as well. Each is
+   stated under [Changes to the grammar](#changes-to-the-grammar).
+   - *A close removes the waiting mark.* Today: the grammar says nothing
+     of the mark on a close. Proposed: every Verb that closes removes
+     it. Scenario: an Issue marked as waiting on a person is closed as
+     rejected and reopened a month later; without the rule it stays out
+     of ready work, waiting on nobody. Why: nobody asked again.
+   - *Exit 5 for a stop part way; exit 0 for what already holds,
+     answered before the check on whose Issue it is.* Today: the grammar
+     says a compound Verb is safe to run again and reports which steps
+     landed, and names no exit code for either case. Proposed: the
+     Exit-code contract's codes, for every Verb with more than one
+     write. Scenario: `issue close` is killed after the labels and
+     before bd's close; the caller runs it again. The first run's claim
+     is what made the Issue the caller's, and a Verb that checked first
+     would refuse the second run on an Issue the first had closed. Why:
+     a caller branches on the code, and a re-run has to be able to
+     finish.
+   - *`issue create --discovered-from=<issue>`.* Today: no flag; the
+     link is a second call, `issue link add`. Proposed: the flag.
+     Scenario: a sub-agent under the fallback Actor ID files work it
+     found. With the flag the link is recorded at filing. As a second
+     call, `issue link add` is refused and the provenance is lost. Why:
+     149 Issues here carry the link, and filing is the one write the
+     fallback Actor ID may make. This is the one change that alters a
+     usage line and the shared Verb table, and `issue create` waits on
+     it.
+   - *Three silences filled.* Today: the grammar does not say whether an
+     empty description is accepted, what `issue merge` does with the
+     children and links of an Issue it closes, or what an Issue with no
+     recorded state reads as. Proposed: refused; left where they are and
+     listed; no state. Scenario: two builders, of bdw and of ghw, each
+     decide the merge case their own way, and a skill that names
+     `issue merge` means two things. Why: the grammar exists so that one
+     name has one meaning.
 8. **The order of the install and the consumers.**
    - Today's rule: the ratified order above, consumers' rules before the
      skills change.
@@ -868,10 +973,34 @@ on them; a different ruling changes the Issues named.
      (`agent-tooling-zk3d`) and on a change in each of those repos.
    - The other way: install first and regenerate after, accepting
      prompts, and blocked unattended sessions, in those repos meanwhile.
-9. **Closing the eight Issues the rebuild settles,** each when its answer
-   is on `main`, as the second table under
-   [The three use-bd Issues](#the-three-use-bd-issues-this-overlaps)
-   lists them.
+9. **The separator in a Stand-in Label's name,** one ruling for every
+   Wrapper.
+   - Today: no Wrapper sets one, and the grammar names no form.
+   - Proposed for bdw: a colon (`state:needs-triage`), as
+     [Stand-in Labels on Beads](#stand-in-labels-on-beads) argues. ghw
+     proposes a colon, and fjw a slash, for Forgejo's exclusive labels.
+   - Scenario: an agent that moves between a Beads repo and a Forgejo
+     repo filters by state. With `issue list --state=` it names a token
+     on both and never sees the label. Only a person reading labels, or
+     a tool outside the Wrappers, sees the difference.
+   - Why a colon on Beads: it is bd's own form, this repo's Area Labels
+     use it, and Beads has no exclusive labels for a slash to switch on.
+     bdw can follow a slash if one form is wanted everywhere.
+10. **Closing seven Issues the rebuild settles.**
+   - Today: seven open Issues each ask for something the rebuild
+     delivers in another shape, and each would be ready work for a
+     session that does not know that.
+   - Proposed: each is closed when its answer is on `main`, by the Issue
+     that the table under
+     [The three use-bd Issues](#the-three-use-bd-issues-this-overlaps)
+     names, and until then carries a blocking link to that Issue and a
+     note that says what settles it.
+   - Scenario: a session picks up `agent-tooling-3lo` (decide the lease
+     procedure) and writes a heartbeat procedure into use-bd while
+     another builds `issue claim` to ignore the lease.
+   - Why: the answers are design the rebuild already makes, and two
+     sessions answering one question differently is the cost of leaving
+     them open and unlinked.
 
 ## Alternatives ruled out
 
