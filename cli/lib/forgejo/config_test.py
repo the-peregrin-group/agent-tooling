@@ -71,6 +71,18 @@ class LoadTest(unittest.TestCase):
         with self.assertRaises(config.ConfigError):
             self._load("api_url = https://unquoted\n")
 
+    def test_an_unquoted_token_is_never_printed(self):
+        with self.assertRaises(config.ConfigError) as caught:
+            self._load('api_url = "https://x.example"\ntoken = sekrit\n')
+        self.assertIn("line 2", str(caught.exception))
+        self.assertNotIn("sekrit", str(caught.exception))
+
+    def test_a_table_is_config_error(self):
+        # Its keys would otherwise be ignored in silence.
+        with self.assertRaises(config.ConfigError) as caught:
+            self._load(_VALID + "[ssh]\nssh_port = 2222\n")
+        self.assertIn("no tables", str(caught.exception))
+
     def test_missing_required_keys_are_config_errors(self):
         for text in ('token = "t"\n', 'api_url = "https://x.example"\n'):
             with self.subTest(text=text):

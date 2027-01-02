@@ -204,10 +204,10 @@ identity's fields:
 
 The file is the stable interface between the Wrapper and whoever
 provisions the machine account: rotating the token means rewriting the
-file, with no consumer-side change. The parser is a strict flat-TOML subset
-(comments, escape-free strings, integers, booleans; anything else fails
-loudly), because `tomllib` needs Python 3.11 and the Wrapper runs on the
-system Python 3.9. Mode 0600 is advised; a wider mode only warns.
+file, with no consumer-side change. It is read by the one
+[Machine Config reader](../../index.md#path-layout), whose errors never
+quote the file, so a mistyped token is not printed; a table in it is
+refused. Mode 0600 is advised; a wider mode only warns.
 
 Deny rules cover `~/.config/fjw/**` wholesale (Read and Edit, plus
 shell-read patterns); they follow the file to the Machine Config

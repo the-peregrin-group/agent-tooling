@@ -273,6 +273,16 @@ XDG Base Directory spec directs; with no usable `HOME` either, the
 resolvers return None and the caller decides whether that means skip or
 fail. The module docstring has the details.
 
+A Machine Config file written in TOML is read through
+`cli/lib/toml_subset.py`, since the system Python 3.9 has no `tomllib`. It
+takes the subset these files need (tables, strings without escapes,
+integers, booleans, arrays of strings) and refuses a file with anything
+else in it, whole: one unreadable line can put the keys after it in the
+wrong table, and these files say which repo, account, or host a Wrapper
+may act on. Its errors name the line and never quote the file, which may
+hold a credential. What a refusal leads to, and which keys a file may
+hold, are its caller's.
+
 Staging directories (`/tmp/claude/`, a background job's `tmp/`) are
 scratch space for message and body files, not machine-specific files, and
 sit outside the layout (`cli/lib/staging.py`).

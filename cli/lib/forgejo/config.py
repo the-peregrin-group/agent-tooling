@@ -17,85 +17,26 @@ Keys:
     ssh_port -- optional: the git-over-SSH port (reserved, unused, like
                 ssh_host)
 
+The file is flat: lib.toml_subset reads it, and a table in it is refused.
+
 Config problems exit 1 (EXIT_BROKEN in the Exit-code contract): a missing
 or malformed config is the deployment's to fix, never the caller's.
 """
 
 from __future__ import annotations
 
-import re
 import stat
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+
+from lib import toml_subset
 
 DEFAULT_PATH = Path("~/.config/fjw/config.toml")
 
 
 class ConfigError(Exception):
     """Raised when the config file is missing, unreadable, or malformed."""
-
-
-class _TOMLSubsetError(ValueError):
-    """Raised by _parse_toml_subset on anything outside the flat subset."""
-
-
-_KEY_VALUE = re.compile(r"^([A-Za-z0-9_-]+)\s*=\s*(.+)$")
-_INTEGER = re.compile(r"^[+-]?[0-9](?:_?[0-9])*$")
-
-
-def _parse_toml_subset(text: str) -> dict:
-    """Parse the flat `key = value` subset of TOML this config uses.
-
-    Stands in for tomllib (3.11+), absent from Apple's /usr/bin/python3
-    (3.9) -- the interpreter the fjw entry points pin to because macOS
-    Local Network privacy silently denies non-Apple binaries in
-    background-agent contexts (no responsible app to hold the grant), and
-    Apple platform binaries are exempt. Supported: blank lines, comments,
-    basic-quoted strings without escapes, integers, booleans. Anything
-    richer raises -- fail loud (exit 1 upstream), never guess.
-    """
-    data: dict = {}
-    for number, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        match = _KEY_VALUE.match(line)
-        if match is None:
-            raise _TOMLSubsetError(f"line {number}: expected 'key = value'")
-        key, raw_value = match.group(1), match.group(2).strip()
-        if key in data:
-            raise _TOMLSubsetError(f"line {number}: duplicate key {key!r}")
-        if raw_value.startswith('"'):
-            end = raw_value.find('"', 1)
-            if end < 0:
-                raise _TOMLSubsetError(f"line {number}: unterminated string")
-            value = raw_value[1:end]
-            trailer = raw_value[end + 1 :].strip()
-            if "\\" in value:
-                raise _TOMLSubsetError(
-                    f"line {number}: escape sequences are outside the "
-                    "supported TOML subset"
-                )
-            if trailer and not trailer.startswith("#"):
-                raise _TOMLSubsetError(
-                    f"line {number}: unexpected content after string"
-                )
-        else:
-            bare = raw_value.split("#", 1)[0].strip()
-            if bare == "true":
-                value = True
-            elif bare == "false":
-                value = False
-            elif _INTEGER.match(bare):
-                value = int(bare.replace("_", ""))
-            else:
-                raise _TOMLSubsetError(
-                    f"line {number}: value {bare!r} is outside the supported "
-                    "TOML subset (quoted string, integer, or boolean)"
-                )
-        data[key] = value
-    return data
 
 
 @dataclass(frozen=True)
@@ -132,9 +73,12 @@ def load(path_for_testing: Path | None = None) -> Config:
             file=sys.stderr,
         )
     try:
-        data = _parse_toml_subset(raw.decode("utf-8"))
-    except (_TOMLSubsetError, UnicodeDecodeError) as error:
+        data = toml_subset.parse(raw.decode("utf-8"))
+    except (toml_subset.TOMLSubsetError, UnicodeDecodeError) as error:
         raise ConfigError(f"cannot parse {path}: {error}")
+    if any(isinstance(value, dict) for value in data.values()):
+        # A key below a [table] line would otherwise be dropped in silence.
+        raise ConfigError(f"{path}: this config has no tables")
 
     api_url = data.get("api_url")
     token = data.get("token")

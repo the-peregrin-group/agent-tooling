@@ -29,10 +29,7 @@ an unattended caller a missing or malformed roster is a deployment problem
 -- abort and flag it, never retry. The file should be mode 0600 (it maps
 the machine's repo topology); like fjw, a looser mode warns but proceeds.
 
-The TOML-subset parser below knowingly duplicates the flat one in
-lib/forgejo/config.py (this one adds tables and arrays) so the gitw branch
-does not touch fjw config; if a third subset appears, extract a shared
-lib/toml_subset.py.
+lib.toml_subset reads the file, as it does every TOML Machine Config file.
 """
 
 from __future__ import annotations
@@ -43,7 +40,7 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
-from lib import plan
+from lib import plan, toml_subset
 from lib.git import arguments
 
 DEFAULT_PATH = Path("~/.config/gitw/repos.toml")
@@ -55,108 +52,6 @@ _BRANCH_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]*$")
 
 class RosterError(Exception):
     """Raised when the roster file is missing, unreadable, or malformed."""
-
-
-class _TOMLSubsetError(ValueError):
-    """Raised by _parse_toml_subset on anything outside the tabled subset."""
-
-
-_HEADER = re.compile(r"^\[([^\]]*)\]\s*(?:#.*)?$")
-_KEY_VALUE = re.compile(r"^([A-Za-z0-9_-]+)\s*=\s*(.+)$")
-
-
-def _parse_string(raw: str, number: int) -> tuple[str, str]:
-    """Parse one basic-quoted string at the start of `raw` (opening quote
-    included). Returns (value, remainder-after-closing-quote). Escape
-    sequences are outside the subset, as in the fjw parser."""
-    end = raw.find('"', 1)
-    if end < 0:
-        raise _TOMLSubsetError(f"line {number}: unterminated string")
-    value = raw[1:end]
-    if "\\" in value:
-        raise _TOMLSubsetError(
-            f"line {number}: escape sequences are outside the supported "
-            "TOML subset"
-        )
-    return value, raw[end + 1 :]
-
-
-def _parse_value(raw_value: str, number: int):
-    """Parse a value: a quoted string or a single-line array of quoted
-    strings. Anything richer raises -- fail loud, never guess."""
-    if raw_value.startswith('"'):
-        value, trailer = _parse_string(raw_value, number)
-        trailer = trailer.strip()
-        if trailer and not trailer.startswith("#"):
-            raise _TOMLSubsetError(f"line {number}: unexpected content after string")
-        return value
-    if raw_value.startswith("["):
-        items: list = []
-        rest = raw_value[1:].lstrip()
-        while True:
-            if not rest:
-                raise _TOMLSubsetError(f"line {number}: unterminated array")
-            if rest.startswith("]"):
-                trailer = rest[1:].strip()
-                if trailer and not trailer.startswith("#"):
-                    raise _TOMLSubsetError(
-                        f"line {number}: unexpected content after array"
-                    )
-                return items
-            if not rest.startswith('"'):
-                raise _TOMLSubsetError(
-                    f"line {number}: arrays may hold only quoted strings"
-                )
-            value, rest = _parse_string(rest, number)
-            items.append(value)
-            rest = rest.lstrip()
-            if rest.startswith(","):
-                rest = rest[1:].lstrip()
-            elif not rest.startswith("]"):
-                raise _TOMLSubsetError(
-                    f"line {number}: expected ',' or ']' in array"
-                )
-    raise _TOMLSubsetError(
-        f"line {number}: value {raw_value!r} is outside the supported TOML "
-        "subset (quoted string or array of quoted strings)"
-    )
-
-
-def _parse_toml_subset(text: str) -> dict:
-    """Parse the tabled `[label]` / `key = value` subset of TOML the roster
-    uses. Stands in for tomllib (3.11+), absent from Apple's
-    /usr/bin/python3 (3.9) -- the interpreter the entry points pin to (see
-    lib/forgejo/config.py for the Local Network rationale)."""
-    tables: dict = {}
-    current = None
-    for number, raw_line in enumerate(text.splitlines(), start=1):
-        line = raw_line.strip()
-        if not line or line.startswith("#"):
-            continue
-        header = _HEADER.match(line)
-        if header is not None:
-            label = header.group(1).strip()
-            if not label:
-                raise _TOMLSubsetError(f"line {number}: empty table name")
-            if label in tables:
-                raise _TOMLSubsetError(f"line {number}: duplicate table {label!r}")
-            tables[label] = {}
-            current = tables[label]
-            continue
-        match = _KEY_VALUE.match(line)
-        if match is None:
-            raise _TOMLSubsetError(
-                f"line {number}: expected '[label]' or 'key = value'"
-            )
-        if current is None:
-            raise _TOMLSubsetError(
-                f"line {number}: key outside any [label] table"
-            )
-        key, raw_value = match.group(1), match.group(2).strip()
-        if key in current:
-            raise _TOMLSubsetError(f"line {number}: duplicate key {key!r}")
-        current[key] = _parse_value(raw_value, number)
-    return tables
 
 
 @dataclass(frozen=True)
@@ -301,9 +196,12 @@ def validate_text(text: str, path: Path) -> dict:
     names the source in error messages. Raises RosterError.
     """
     try:
-        tables = _parse_toml_subset(text)
-    except _TOMLSubsetError as error:
+        tables = toml_subset.parse(text)
+    except toml_subset.TOMLSubsetError as error:
         raise RosterError(f"cannot parse {path}: {error}")
+    for name, table in tables.items():
+        if not isinstance(table, dict):
+            raise RosterError(f"{path}: key {name!r} is outside any [label] table")
     return {
         label: _build_entry(label, table, path) for label, table in tables.items()
     }

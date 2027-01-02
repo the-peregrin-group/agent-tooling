@@ -220,12 +220,11 @@ or under `$XDG_CONFIG_HOME` (resolved through `cli/lib/paths.py`; see the
 push_hosts = ["git.example.org"]
 ```
 
-- **The format** is a subset of TOML that `cli/lib/bdw_push.py` parses
-  itself, since the system Python 3.9 has no `tomllib`: the one key
+- **The format** is TOML, read by the one
+  [Machine Config reader](../../index.md#path-layout): the one key
   `push_hosts`, an array of quoted host names on one line or several (a
   trailing comma is fine), and `#` comments. Anything else in the file
-  makes it malformed, a padded entry (`" host"`) included. A file it
-  accepts is valid TOML, from which `tomllib` reads the same hosts.
+  makes it malformed, a padded entry (`" host"`) included.
 - **An entry is a host**, an ASCII DNS name compared without case: no
   scheme, user, port, path, empty label, or label that starts or ends
   with a hyphen. A Dolt remote's host is read the way git reads it, and a

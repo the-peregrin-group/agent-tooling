@@ -1,4 +1,5 @@
-"""Tests for lib.git.roster: the TOML-subset parser and entry validation.
+"""Tests for lib.git.roster: loading, and entry validation (the TOML
+reader has its own, lib/toml_subset_test.py).
 
 Run from the cli/ directory:
     python3 -m unittest discover -s . -p '*_test.py'
@@ -82,6 +83,10 @@ class RosterParseTest(_RosterFileTest):
         )
         self.assertEqual(sorted(entries), ["one", "two"])
 
+    def test_a_label_may_hold_dots(self):
+        entries = self.load("[docs.site]\ncheckout = \"/repos/docs\"\n")
+        self.assertEqual(entries["docs.site"].checkout, Path("/repos/docs"))
+
     def test_empty_array(self):
         entries = self.load(
             "[proj]\ncheckout = \"/repos/proj\"\noperable_from = []\n"
@@ -107,15 +112,10 @@ class RosterErrorTest(_RosterFileTest):
     def test_key_outside_table(self):
         self.assert_error('checkout = "/repos/x"\n', "outside any [label]")
 
-    def test_duplicate_table(self):
+    def test_text_the_toml_reader_refuses(self):
         self.assert_error(
             "[proj]\ncheckout = \"/a\"\n[proj]\ncheckout = \"/b\"\n",
-            "duplicate table",
-        )
-
-    def test_duplicate_key(self):
-        self.assert_error(
-            "[proj]\ncheckout = \"/a\"\ncheckout = \"/b\"\n", "duplicate key"
+            "line 3: duplicate table",
         )
 
     def test_unknown_key_fails_loud(self):
@@ -144,33 +144,18 @@ class RosterErrorTest(_RosterFileTest):
     def test_invalid_label(self):
         self.assert_error("[Proj]\ncheckout = \"/a\"\n", "not a valid roster label")
 
-    def test_unterminated_string(self):
-        self.assert_error("[proj]\ncheckout = \"/a\n", "unterminated string")
-
-    def test_escape_sequences_rejected(self):
-        self.assert_error(
-            '[proj]\ncheckout = "/a\\\\b"\n', "escape sequences"
-        )
-
-    def test_bare_value_rejected(self):
-        self.assert_error("[proj]\ncheckout = 42\n", "outside the supported")
-
-    def test_array_of_non_strings_rejected(self):
-        self.assert_error(
-            "[proj]\ncheckout = \"/a\"\noperable_from = [42]\n",
-            "only quoted strings",
-        )
-
-    def test_unterminated_array(self):
-        self.assert_error(
-            "[proj]\ncheckout = \"/a\"\noperable_from = [\"/b\",\n",
-            "unterminated array",
-        )
-
-    def test_trailing_garbage_after_string(self):
-        self.assert_error(
-            '[proj]\ncheckout = "/a" nonsense\n', "unexpected content"
-        )
+    def test_a_value_of_the_wrong_type(self):
+        url = 'checkout = "/a"\nremote_url = "ssh://forge.example.com/x"\n'
+        for keys, fragment in (
+                ("checkout = 42\n", "'checkout' must be"),
+                ('checkout = ["/a"]\n', "'checkout' must be"),
+                ('checkout = "/a"\nremote_url = true\n', "'remote_url' must"),
+                (url + "remote = 1\n", "'remote' must be"),
+                (url + "default_branch = []\n", "'default_branch' must be"),
+                ('checkout = "/a"\noperable_from = "/b"\n',
+                 "'operable_from' must be an array")):
+            with self.subTest(keys=keys):
+                self.assert_error("[proj]\n" + keys, fragment)
 
     def test_default_branch_must_look_like_a_branch(self):
         self.assert_error(

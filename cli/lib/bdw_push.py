@@ -84,7 +84,7 @@ from typing import Callable, Iterable, Mapping, Sequence
 if __package__ in (None, ""):
     # Run as a script (the push worker): make `lib` importable, as bdw does.
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from lib import paths  # noqa: E402
+from lib import paths, toml_subset  # noqa: E402
 from lib.bdw_push_state import (  # noqa: E402,F401 -- re-exported
     LAST_FAILURE, PENDING, PUSHING, TRUTHY, is_truthy, last_failure,
     push_owed, state_dir)
@@ -264,12 +264,12 @@ def same_repository(left: str, right: str) -> bool:
 #
 #     push_hosts = ["git.example.org"]
 #
-# The file is a subset of TOML (Python 3.9 has no tomllib, as for fjw's
-# config): `push_hosts`, an array of quoted host names on one line or
-# several, `#` comments, nothing else. The unit is the host, not host:port:
-# the list answers which machine may hold the Issue data, and one server
-# answers on several ports (ssh on 22 or another, https on 443), so listing
-# ports would break on a change of transport without keeping anything out.
+# lib.toml_subset reads the file. It holds `push_hosts`, an array of quoted
+# host names on one line or several, `#` comments, and nothing else. The
+# unit is the host, not host:port: the list answers which machine may hold
+# the Issue data, and one server answers on several ports (ssh on 22 or
+# another, https on 443), so listing ports would break on a change of
+# transport without keeping anything out.
 # Fail-closed: no file, an unreadable or malformed one, a remote URL with no
 # readable host, or a host not listed refuses the push. Messages name the
 # file and the key, never a remote's URL or host.
@@ -281,10 +281,6 @@ PUSH_HOSTS = "push_hosts"
 # lookalike is ever lowered into a letter), in the allowlist and the URL.
 _LABEL = r"[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
 _HOST = re.compile(_LABEL + r"(?:\." + _LABEL + r")*", re.IGNORECASE)
-# TOML whitespace is space and tab (newlines between array items); not \s,
-# which takes a no-break space as well.
-_TOML_SPACE = " \t\r\n"
-_ALLOWLIST = re.compile(PUSH_HOSTS + r"[ \t]*=[ \t]*\[(.*)\]", re.DOTALL)
 _EXAMPLE = f'{PUSH_HOSTS} = ["<host>"]'
 
 
@@ -301,21 +297,14 @@ def allowlist_path(environ: Mapping[str, str]) -> Path | None:
 def parse_push_hosts(text: str) -> frozenset[str]:
     """The hosts `text` lists; ValueError, with a reason, on anything else
     (an empty file included)."""
-    lines = [line.split("#", 1)[0] for line in text.splitlines()]
-    cleaned = "\n".join(lines).strip(_TOML_SPACE)
-    if not cleaned:
+    data = toml_subset.parse(text)
+    if not data:
         raise ValueError("it is empty")
-    match = _ALLOWLIST.fullmatch(cleaned)
-    if match is None:
+    items = data.get(PUSH_HOSTS)
+    if len(data) != 1 or not isinstance(items, list):
         raise ValueError(f"expected only {PUSH_HOSTS} = [...]")
-    items = [item.strip(_TOML_SPACE) for item in match.group(1).split(",")]
-    if items and not items[-1]:
-        items.pop()  # a trailing comma
     hosts = set()
-    for item in items:
-        if not (len(item) >= 2 and item[0] == item[-1] == '"'):
-            raise ValueError("every entry must be a quoted host name")
-        host = item[1:-1]  # as written: a padded entry is malformed
+    for host in items:  # as written: a padded entry is malformed
         if not is_host_name(host):
             raise ValueError("an entry is not a bare host name (no scheme, "
                              "user, port, path, or spaces)")

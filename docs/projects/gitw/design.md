@@ -160,8 +160,8 @@ the move, with a fallback to the old path, is `agent-tooling-fpkl.5`.
   paths). A repo with no remote has a path-only entry. A missing or
   malformed Roster or an unknown key is exit 1; a mode looser than 0600
   warns and proceeds; an unknown label is exit 3 and lists the known
-  labels. The parser is a hand-written TOML subset (stdlib `tomllib` is
-  absent on Python 3.9).
+  labels. The file is read by the one
+  [Machine Config reader](../../index.md#path-layout).
 - **Identity check:** the parent of cwd's git common directory must equal
   the registered checkout (linked worktrees pass; a second clone fails),
   and the configured remote's URL must match (normalized for a trailing
