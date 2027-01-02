@@ -49,7 +49,7 @@ Wrapper's own project documents.
 | Capability | State | Where |
 |---|---|---|
 | bdw's Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-84n3` (the bdw rebuild), scoped by `agent-tooling-84n3.1` |
-| ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
+| ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md) and [ghw's proposal](../ghw/issue-verbs-proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), built by its children `agent-tooling-fyxo.2` to `agent-tooling-fyxo.22` |
 | fjw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-1vr` (fjw's issue Verbs), scoped by `agent-tooling-u9n.25` |
 | The shared Verb table with its test, the token function, and the argument parser | shipped | [design](design.md); `cli/lib/verbs.py`, `cli/lib/tokens.py`, `cli/lib/verb_arguments.py` |
 | A Verb that splits one Issue into several | proposed | `agent-tooling-yi0j` (add a split Verb, with the manifest format it needs) |

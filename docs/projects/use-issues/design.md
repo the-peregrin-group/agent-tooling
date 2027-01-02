@@ -354,9 +354,11 @@ Schema's state names and never a label name. So nothing is added to the
 Issue Label Schema or to the JSON block, and the default's line for such a
 forge states the rule and declares no label.
 
-No forge Wrapper does this yet. Building it is scoped with the issue Verbs
-of each: `agent-tooling-u9n.25` (scope fjw's issue Verbs) and
-`agent-tooling-fyxo.1` (scope ghw's issue Verbs). Until then a forge repo
+No forge Wrapper does this yet. For fjw, building it is scoped with its
+issue Verbs (`agent-tooling-u9n.25`, scope fjw's issue Verbs). For ghw it
+is planned in [ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded),
+which also names the labels (`agent-tooling-fyxo.5`, ghw's tracker Verbs
+create the Stand-in Labels). Until then a forge repo
 with no board records no state beyond open and closed, which is a Known
 gap in [index.md](index.md).
 
@@ -378,9 +380,12 @@ match, since GitHub has three values and none for `superseded`. On Beads
 the reason file still goes into Beads' free-text close reason, which is
 all Beads has, and the label adds the structured Close Reason.
 
-No Wrapper does this yet. Building it is scoped with each Wrapper's issue
-Verbs: `agent-tooling-fyxo.1` for ghw, `agent-tooling-u9n.25` for fjw, and
-`agent-tooling-84n3.1` (scope the bdw rebuild) for bdw. Today a close
+No Wrapper does this yet. For ghw it is planned
+(`agent-tooling-fyxo.14`, ghw's close and reopen carry the Close Reason;
+[ghw's proposal](../ghw/issue-verbs-proposal.md#where-each-value-is-recorded));
+for the others, building it is scoped with each Wrapper's issue Verbs:
+`agent-tooling-u9n.25` for fjw, and `agent-tooling-84n3.1` (scope the bdw
+rebuild) for bdw. Today a close
 carries its Close Reason only in the prose of its reason on Beads and
 Forgejo, and only in its comment on GitHub, where ghw records every close
 as completed; the Known gaps in [index.md](index.md) say so.

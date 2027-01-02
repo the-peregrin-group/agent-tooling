@@ -14,8 +14,8 @@ description, and colour taken from it:
 A label named for an Issue State is declared by that state, so it is never
 a deletion candidate, but the sync does not create one: in a repo with no
 board the label that records an Issue's state is ghw's own to create and
-set, which no Verb does yet (agent-tooling-fyxo.1, scope ghw's issue
-Verbs). The priorities are likewise neither created nor deleted when the
+set, which no Verb does yet (agent-tooling-fyxo.5, ghw's tracker Verbs
+create the Stand-in Labels). The priorities are likewise neither created nor deleted when the
 priority regime is unknown, and
 when it is board-field but the board's Priority field does not hold every
 declared priority, since only then is it verified that priority lives on

@@ -17,8 +17,10 @@ projects, which lives under `docs/audits/`.
 - [fjw](projects/fjw/index.md): the Wrapper over a Forgejo forge; its
   [design](projects/fjw/design.md) and the superseded issue-verbs proposal.
 - [ghw](projects/ghw/index.md): the Wrapper over GitHub, with the triage
-  reference wrappers; its [design](projects/ghw/design.md) and the
-  superseded triage-library-rebase proposal.
+  reference wrappers; its [design](projects/ghw/design.md), the
+  [proposal](projects/ghw/issue-verbs-proposal.md) for its issue and
+  tracker Verbs on the Verb grammar, and the superseded
+  triage-library-rebase proposal.
 - [gitw](projects/gitw/index.md): the Wrapper over git; its
   [design](projects/gitw/design.md), the trunk-sync proposal, and the
   read-rule audit.
