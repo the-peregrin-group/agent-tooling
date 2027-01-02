@@ -76,18 +76,22 @@ of their own, `agent-tooling-2340`.
 - On a forge with no board, no Wrapper creates, sets, or reads the label
   that [records an open Issue State](design.md#where-an-issue-state-is-recorded),
   so such a repo records no state beyond open and closed
-  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs; `agent-tooling-u9n.25`,
-  scope fjw's).
+  (`agent-tooling-fyxo.5`, ghw's tracker Verbs create the Stand-in Labels,
+  and `agent-tooling-fyxo.13`, ghw's claim, release, and move set the
+  state; `agent-tooling-u9n.25`, scope fjw's issue Verbs).
 - No Wrapper records a Close Reason in
   [its own label](design.md#where-a-close-reason-is-recorded): on Beads
   and Forgejo a close carries it only in the prose of its reason, and on
   GitHub only in its comment (`agent-tooling-84n3.1`, scope the bdw
-  rebuild; `agent-tooling-fyxo.1`; `agent-tooling-u9n.25`).
+  rebuild; `agent-tooling-fyxo.14`, ghw's close and reopen carry the Close
+  Reason; `agent-tooling-u9n.25`, scope fjw's issue Verbs).
 - The Tracker Schema says a label that carries a kind, a priority, an open
   state, or a Close Reason is the Wrapper's own, set only through the Verb
   for that value. ghw still takes Kind Labels, priority labels, and labels
   named for an Issue State by name, as `create-issue`, `work-issue`, and
-  `use-github` teach it today (`agent-tooling-fyxo.1`).
+  `use-github` teach it today (`agent-tooling-fyxo.11`, ghw's filing sets
+  kind, priority, and state itself; `agent-tooling-fyxo.15`, ghw's edit
+  and label Verbs).
 - The lexicon and the Tracker Schema say the label that marks an Issue as
   waiting on a person is the Wrapper's own, set only through its Verb.
   Both Tracker Schemas still declare `human` as an Issue Label, and the

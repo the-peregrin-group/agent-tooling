@@ -50,6 +50,7 @@ Wrapper's own project documents.
 |---|---|---|
 | bdw's Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-84n3` (the bdw rebuild), scoped by `agent-tooling-84n3.1` |
 | ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
+| The changes to the grammar that ghw's scoping found: a Verb that creates the project board, what `tracker apply` and `tracker prune` do to a board, a schema branch for `tracker plan`, problems and assignees in the reads, one name for a Stand-in Label | proposed | [proposal](proposal.md#proposed-changes-not-yet-ratified), argued in [ghw's proposal](../ghw/issue-verbs-proposal.md#changes-to-the-grammar); `agent-tooling-u9n.36` (the grammar and the Verb table take them once ratified) |
 | fjw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-1vr` (fjw's issue Verbs), scoped by `agent-tooling-u9n.25` |
 | The shared Verb table with its test, the token function, and the argument parser | shipped | [design](design.md); `cli/lib/verbs.py`, `cli/lib/tokens.py`, `cli/lib/verb_arguments.py` |
 | A Verb that splits one Issue into several | proposed | `agent-tooling-yi0j` (add a split Verb, with the manifest format it needs) |

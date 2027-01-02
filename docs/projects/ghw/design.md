@@ -236,7 +236,9 @@ resolution) before the write itself.
   one label that ghw owns
   ([use-issues design](../use-issues/design.md#where-an-issue-state-is-recorded)),
   and no Verb creates, sets, or reads that label yet
-  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs). GitHub refuses a
+  (`agent-tooling-fyxo.5`, ghw's tracker Verbs create the Stand-in
+  Labels; `agent-tooling-fyxo.13`, ghw's claim, release, and move set the
+  state; `agent-tooling-fyxo.8`, ghw's `issue show` reads it). GitHub refuses a
   label description over 100 characters, so the sync cuts a longer meaning
   at a word boundary and ends
   it in `...`, the same way on every run. A declared name `gh` cannot pass
@@ -753,8 +755,10 @@ Point-in-time observations behind claims above:
   `ghw-orient` ran promptless while a sibling-prefix repo and another repo
   both prompted.
 - Unverified: whether `gh`'s remove flags work on dependency or sub-issue
-  edges created under older server-side states (GraphQL documents
-  `addBlockedBy` but no remove mutation). Removal works on fresh edges.
+  edges created under older server-side states. Removal works on fresh
+  edges, and GitHub's GraphQL schema has `removeBlockedBy` and
+  `removeSubIssue` beside the add mutations (read from the live schema on
+  2027-01-01).
 
 ## Rejected alternatives
 

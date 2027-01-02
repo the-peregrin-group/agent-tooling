@@ -42,7 +42,8 @@ How and why it works: [design.md](design.md).
 | GitHub mechanics of a triage pass: bulk reads and bounded unattended writes | shipped | `triage-*` scripts |
 | Scheduled unattended triage via a guard-script background job | shipped | [DEPLOYMENT.md](../../../skills/triage-issues/reference/DEPLOYMENT.md) |
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract), with `gh` and API failures classified in one place | shipped | `lib/github/gh.py`, each Verb |
-| Issue and tracker Verbs on the shared grammar, with Forge identity | planned | [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
+| Issue and tracker Verbs on the shared grammar, with Forge identity | planned | the [Verb grammar](../verb-grammar/proposal.md), which fixes the Verbs; `agent-tooling-fyxo` (ghw's issue Verbs) |
+| ghw's side of those Verbs: a Forge identity whose credential is `gh`'s, an Actor ID marker people can see, Stand-in Labels named for what they record, a Verb that creates the project board, and each repo's move in one sitting | proposed | [ghw's proposal](issue-verbs-proposal.md), not yet ratified; `agent-tooling-fyxo.1` (scope ghw's move onto the grammar), and the Issues drafted from it, `agent-tooling-fyxo.2` to `agent-tooling-fyxo.23` |
 | `triage-*` scripts replaced by ghw Verbs, then deleted | proposed | `agent-tooling-2340` |
 
 ### Known gaps
@@ -58,7 +59,8 @@ How and why it works: [design.md](design.md).
   as completed, whatever the repo's Tracker Schema declares
   (`agent-tooling-u9n.22`), and no Verb sets or removes the label that
   records the Close Reason, so only the close comment carries it
-  (`agent-tooling-fyxo.1`, scope ghw's issue Verbs).
+  (`agent-tooling-fyxo.14`, ghw's close and reopen carry the Close
+  Reason).
 - Unattended triage cannot run in a repo whose project or local settings
   grant ghw write Verbs; no mechanism isolates the pass from those grants
   (`agent-tooling-ys3`).
@@ -112,13 +114,15 @@ How and why it works: [design.md](design.md).
   label named for an Issue State but never creates one, and
   `ghw-issue-create` and `ghw-issue-edit` take one by name like any
   declared label and do not hold an Issue to one. So ghw records no state
-  there beyond open and closed (`agent-tooling-fyxo.1`, scope ghw's issue
-  Verbs).
+  there beyond open and closed (`agent-tooling-fyxo.5`, ghw's tracker
+  Verbs create the Stand-in Labels; `agent-tooling-fyxo.13`, ghw's claim,
+  release, and move set the state).
 - The Tracker Schema says a label that carries a kind, a priority, an open
   state, or a Close Reason is ghw's own, set only through the Verb for
   that value. `ghw-issue-create` and `ghw-issue-edit` still take Kind
   Labels, priority labels, and labels named for an Issue State by name
-  (`agent-tooling-fyxo.1`).
+  (`agent-tooling-fyxo.11`, ghw's filing sets kind, priority, and state
+  itself; `agent-tooling-fyxo.15`, ghw's edit and label Verbs).
 - `ghw-issue-create` and `ghw-issue-edit` match label names exactly, so a
   live `Human` refuses `human`, though GitHub and `ghw-label-sync` treat
   them as one label (`agent-tooling-uln8`).
