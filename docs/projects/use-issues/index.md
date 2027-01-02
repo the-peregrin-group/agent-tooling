@@ -81,8 +81,8 @@ of their own, `agent-tooling-2340`.
 - No Wrapper records a Close Reason in
   [its own label](design.md#where-a-close-reason-is-recorded): on Beads
   and Forgejo a close carries it only in the prose of its reason, and on
-  GitHub only in its comment (`agent-tooling-84n3.1`, scope the bdw
-  rebuild; `agent-tooling-fyxo.1`; `agent-tooling-u9n.25`).
+  GitHub only in its comment (`agent-tooling-84n3.12`, bdw issue close
+  and reopen; `agent-tooling-fyxo.1`; `agent-tooling-u9n.25`).
 - The Tracker Schema says a label that carries a kind, a priority, an open
   state, or a Close Reason is the Wrapper's own, set only through the Verb
   for that value. ghw still takes Kind Labels, priority labels, and labels
@@ -95,7 +95,7 @@ of their own, `agent-tooling-2340`.
   label that marks an Issue as waiting on a person).
 - On Beads nothing records which open Issue State an Issue is in: the
   state is a Stand-in Label that bdw does not set yet
-  (`agent-tooling-84n3.1`, scope the bdw rebuild).
+  (`agent-tooling-84n3`, the bdw rebuild).
 - The `triage-issues` Skill is generic, but its GitHub scripts still read
   the `TRIAGE.md` profile and work to the eight `Status` options boards
   carried before the board followed the Tracker Schema, so they do not

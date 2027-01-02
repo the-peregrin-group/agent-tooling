@@ -50,7 +50,7 @@ Wrapper's own project documents.
 
 | Capability | State | Where |
 |---|---|---|
-| bdw's Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-84n3` (the bdw rebuild), scoped by `agent-tooling-84n3.1` |
+| bdw's Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-84n3` (the bdw rebuild), whose Issues [bdw's Status](../bdw/index.md#status) points to |
 | ghw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-fyxo` (ghw's issue Verbs), scoped by `agent-tooling-fyxo.1` |
 | fjw's issue and tracker Verbs on the grammar | planned | [proposal](proposal.md); `agent-tooling-1vr` (fjw's issue Verbs), scoped by `agent-tooling-u9n.25` |
 | The shared Verb table with its test, the token function, and the argument parser | shipped | [design](design.md); `cli/lib/verbs.py`, `cli/lib/tokens.py`, `cli/lib/verb_arguments.py` |

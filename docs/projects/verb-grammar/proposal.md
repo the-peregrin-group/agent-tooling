@@ -608,6 +608,80 @@ Schema name into its token, and one shared parser tells a flag from a
 positional. The [design](design.md) says where each lives and how a
 Wrapper joins.
 
+## Proposed changes, not yet ratified
+
+Scoping bdw found that the grammar above needs the changes below
+([bdw's rebuild proposal](../bdw/rebuild-proposal.md#changes-to-the-grammar)
+argues each). None is ratified, and none is made in the text above or in
+the shared Verb table. Once the maintainer has ruled on them,
+`agent-tooling-u9n.37` (the grammar and the shared Verb table take the changes bdw's
+scoping proposed) folds the ratified ones into this document and the
+table in one change, and this part of the section goes.
+
+For every Wrapper:
+
+- **A Verb that closes an Issue removes the mark that it waits on a
+  person,** so that an Issue closed while marked does not leave ready
+  work when it is reopened.
+- **A Verb that stops after some of its writes exits 5,** says which
+  landed, and is finished by the same call run again. That holds for any
+  Verb a Wrapper carries out in more than one write on its platform,
+  compound or not.
+- **A Verb asked for what already holds changes nothing and exits 0,**
+  and says so: a link that is there, a link to remove that is not, a
+  close already recorded, a label the Issue already carries. It answers
+  that before it checks whose Issue it is, so a Verb run again after it
+  finished is never refused for an Issue that stopped being the caller's
+  when the first run closed it.
+- **`issue create` takes a flag, `--discovered-from=<issue>`,** the
+  Issue whose work surfaced the new one. It is provenance and blocks
+  nothing. It is recorded in the platform's own link, and a Wrapper whose
+  platform has none refuses the flag, since the description's why
+  already carries it: bdw records Beads' `discovered-from` link in the
+  filing call, and ghw and fjw refuse it.
+- **`issue create` and `issue edit body` refuse an empty description.**
+- **`issue merge` moves nothing but what it says.** The children and
+  links of an Issue it closes stay with that Issue, and its output lists
+  them.
+- **An Issue whose Issue State is recorded nowhere, or twice, reads as
+  having none,** and no `--state=` filter matches it.
+
+Under "How a Wrapper may differ":
+
+- **Fields only the platform has.** A read may return, under one key
+  named for the platform (`beads` on bdw), what the platform holds and
+  no Verb writes, so that it stays readable. This departure is not
+  forced by the platform: it keeps what a tracker already holds in reach
+  once its Wrapper is the only way in. The platform-neutral skills name
+  no such key; a platform skill says what is under it.
+
+The bdw cells of "What differs by platform":
+
+- **`issue claim`:** Beads gives the claim a lease, which bdw neither
+  reads nor renews: a claim holds until it is released. The state named
+  is set in its Stand-in Label, in the same write where Beads takes both
+  at once and in a second otherwise.
+- **`issue comment add`,** a new row: a Beads comment. Beads also has a
+  notes field, which no Verb writes; what it already holds is returned
+  by `issue show` under `beads`.
+- **`issue close`:** on an Issue that is already closed the reason text
+  goes in a comment, since Beads sets its close reason only when it
+  closes.
+- **`issue list` rows,** a new row: worked out from one read of the
+  listed Issues, so a row names an Issue's children and the Issues it
+  blocks only among those listed: the open ones, unless closed Issues
+  are listed too.
+- **The names of the Stand-in Labels on Beads:** `state:<token>` and
+  `close-reason:<token>`, with a colon, which is Beads' own form for
+  such a label; the waiting mark stays `human`. Whether every Wrapper
+  uses one separator is one ruling for all three, and bdw can follow a
+  slash.
+- **Label inheritance.** The text under the table leaves it "to confirm
+  when bdw is scoped". Confirmed: an Issue is filed with Beads' label
+  inheritance turned off, since Beads otherwise copies the parent's
+  labels to a new child, its Stand-in Labels among them. A filing
+  therefore names every label the new Issue carries.
+
 ## Alternatives ruled out
 
 - **One executable per Verb** (`ghw-issue-close`). A help form cannot be
