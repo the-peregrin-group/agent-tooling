@@ -18,9 +18,9 @@ set, which no Verb does yet (agent-tooling-fyxo.5, ghw's tracker Verbs
 create the Stand-in Labels; agent-tooling-fyxo.13, ghw's claim, release,
 and move set the state). The priorities are likewise neither created nor
 deleted when the priority regime is unknown, and when it is board-field
-but the board's Priority field does not hold every declared priority, since only then is it verified that priority lives on
-the board and not in the labels. A
-declared name that gh cannot pass whole (labels.uncarriable_reason) is
+but the board's Priority field does not hold every declared priority,
+since only then is it verified that priority lives on the board and not
+in the labels. A declared name that gh cannot pass whole (labels.uncarriable_reason) is
 neither created nor deleted, with a warning, and so is a live label with
 such a name.
 
