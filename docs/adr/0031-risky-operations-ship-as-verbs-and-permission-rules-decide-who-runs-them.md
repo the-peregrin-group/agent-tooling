@@ -5,7 +5,7 @@ status: current
 
 # Risky operations ship as Verbs, and Permission rules decide who runs them
 
-**Context:** [ADR 0017](0017-delegation-is-expressed-as-permission-rules-on-situation-split-verbs.md) (delegation is expressed as Permission rules on situation-split Verbs) put policy about who may act into Permission rules, but did not say whether a Wrapper should offer an operation an agent should rarely or never run alone, such as deleting an Issue, removing another session's claim, or editing a comment. The first list of issue Verbs left those out as a safety measure. The grammar is in the [Verb grammar design](../projects/verb-grammar/design.md).
+**Context:** [ADR 0017](0017-delegation-is-expressed-as-permission-rules-on-situation-split-verbs.md) (delegation is expressed as Permission rules on situation-split Verbs) put policy about who may act into Permission rules, but did not say whether a Wrapper should offer an operation an agent should rarely or never run alone, such as deleting an Issue, removing another session's claim, or editing a comment. The first list of issue Verbs left those out as a safety measure. The grammar is in the [Verb grammar design](../projects/verb-grammar/proposal.md).
 
 **Decision:** A Wrapper has a Verb for every operation in the core workflow that people and agents need, however risky, and none is left out because it should be attended-only.
 

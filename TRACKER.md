@@ -32,7 +32,7 @@ an action on its own, only with a human's approval, or never).
 {
   "provenance": {
     "source_repo": "the-peregrin-group/agent-tooling",
-    "source_commit": "28c6c3acace71d4ef7757c49028c855ba9edb4f9",
+    "source_commit": "9132e7601e620a787c984c3230ed83fcccbdc56d",
     "default_path": "skills/setup-issue-tracker/TRACKER.default.md"
   },
   "issue_kinds": [
@@ -486,16 +486,21 @@ In progress.
 ### What is not a state
 
 "Blocked" and "waiting on a human" are not states. A blocking dependency
-blocks in every state. Waiting on a human is shown per platform: the `human`
-label everywhere, and on Beads a gate as well.
+blocks in every state. Waiting on a human is shown by the `human` label, on
+every platform. That label is to be a Stand-in Label: one the tracker's
+Wrapper creates and sets when an Issue is marked as waiting, and that this
+file does not list. Until the Wrappers do that (`agent-tooling-u9n.30`, the
+Wrappers own the label that marks an Issue as waiting on a person), the
+Issue Label Schema above declares it and it is attached by name.
 
 ### Where an Issue State is recorded
 
 An Issue State is recorded once, in the tracker's own mechanism for status
-where it has one, otherwise in a label that only its Wrapper sets. This
-repo's Issue Tracker is Beads, whose mechanism for status is the Issue's
-status. It cannot hold the seven states above yet, so today it records only
-part of an Issue's state:
+where it has one that can hold these states, otherwise in a label that only
+its Wrapper sets. This repo's Issue Tracker is Beads. Beads' status
+cannot hold the seven states above: a claim sets it to `in_progress`, and
+a release or a reopen sets it to `open`, whatever it was. So the status
+records only part of an Issue's state:
 
 - `closed`: the Issue is Closed.
 - `in_progress`: the Issue is open and someone holds a claim on it. Claiming
@@ -504,11 +509,12 @@ part of an Issue's state:
   it is in the state In progress.
 - `open`: the Issue is open and nobody holds a claim on it.
 
-Which of the six open states an Issue is in is not recorded anywhere yet.
-Read it from the Issue itself, judged against the meanings and conditions
-above, and do not record it anywhere else, a label included. This lasts
-until Beads can hold these states (`agent-tooling-c86`, status-gated Issue
-lifecycle on Beads). This repo uses no other Beads status.
+Which of the six open states an Issue is in is recorded in a Stand-in
+Label that `bdw` sets at filing and swaps on a claim, a release, a move,
+and a reopen. `bdw` does not do that yet (`agent-tooling-84n3.1`, scope the
+bdw rebuild), so today it is not recorded anywhere: read it from the Issue
+itself, judged against the meanings and conditions above, and set no label
+for it by hand. This repo uses no other Beads status.
 
 A Close Reason is recorded apart from the Issue State, in a Stand-in Label
 of its own that `bdw` sets on a close and removes on a reopen. `bdw` does not do

@@ -1,4 +1,14 @@
-# The Verb grammar: design
+---
+status: wip
+---
+
+# The Verb grammar: proposal
+
+This document captures state as of 2027-01-01. For current state, see
+[index.md](index.md).
+
+No Wrapper has built this grammar yet. While its status is `wip` this
+proposal is revised in place, and its history is in git.
 
 One grammar for the issue Verbs of every Wrapper. bdw (Beads), ghw (GitHub),
 and fjw (Forgejo) spell the same operation the same way, so a skill names a
@@ -8,7 +18,8 @@ Wrapper knows the others. What each Wrapper has built of it is in
 
 The grammar covers four top-level words: `help`, `orient`, the `issue` Verb
 Group, and the `tracker` Verb Group. Pull request and git Verbs are outside
-it until their own work joins them.
+it until their own work joins them. The lexicon's rules for a Verb are
+meant for every Wrapper's Verbs, those included.
 
 ## An invocation
 
@@ -88,11 +99,14 @@ Every read prints one JSON document, with exact times.
   `--kind=`, `--priority=`, `--label=`, `--parent=`, `--close-reason=`,
   `--claimed=yes|no|mine`, `--human-input=yes|no`,
   `--closed=only|include` (open Issues only when absent; `--close-reason=`
-  lists closed Issues without it), `--ready=yes`, and `--limit=`. A list cut short by `--limit=` says so and says how many
-  rows it left out.
+  lists closed Issues without it), `--ready=yes`, and `--limit=`. A list
+  cut short by `--limit=` says so and says how many rows it left out.
 - **Ready work** is the same on every platform: an open Issue that nobody
   has claimed, that no open Issue blocks, that has no open children, and
-  that does not wait on a person.
+  that does not wait on a person. It says nothing of Issue State: an
+  Issue released into review is ready work for a reviewer, and not for
+  whoever builds. An agent's queue is ready work in the states it works,
+  `--ready=yes` with `--state=`.
 - `issue search` is a ranked, best-effort text match. Its file holds one
   query per line, up to a cap the Wrapper's help states; one call runs
   every line and returns one de-duplicated, bounded result that says when
@@ -124,7 +138,7 @@ argument is a path in a staging directory.
 | `issue edit priority` | `issue edit priority <where> <priority> <issue>` | change |
 | `issue label add` | `issue label add <where> <label> <issue>` | add |
 | `issue label remove` | `issue label remove <where> <label> <issue>` | change |
-| `issue link add` | `issue link add <where> <link-type> <issue> <other-issue>` | add |
+| `issue link add` | `issue link add <where> <link-type> <issue> <other-issue>` | add; change for a blocking type |
 | `issue link remove` | `issue link remove <where> <link-type> <issue> <other-issue>` | change |
 | `issue parent set` | `issue parent set <where> <issue> <parent>` | change |
 | `issue parent clear` | `issue parent clear <where> <issue>` | change |
@@ -135,7 +149,7 @@ argument is a path in a staging directory.
 | `issue duplicate` | `issue duplicate <where> <issue> <canonical> <reason-file>` | change |
 | `issue supersede` | `issue supersede <where> <issue> <successor> <reason-file>` | change |
 | `issue merge` | `issue merge <where> <survivor> <other>... <body-file>` | destroy |
-| `issue human-input request` | `issue human-input request <where> <issue> <note-file>` | change |
+| `issue human-input request` | `issue human-input request <where> <state> <issue> <note-file>` | change |
 | `issue human-input clear` | `issue human-input clear <where> <issue>` | change |
 | `issue delete` | `issue delete <where> <issue>` | destroy |
 
@@ -178,9 +192,8 @@ What each write carries:
 - **`issue label add`** takes a label the Issue Label Schema declares.
   **`issue label remove`** takes any label the Issue carries, so that an
   undeclared one can be taken off. Both refuse a Stand-in Label (a kind, a
-  priority, an open state, a Close Reason), which changes only through the
-  Verb for its value, and the label that marks an Issue as waiting on a
-  person, which changes only through `issue human-input`.
+  priority, an open state, a Close Reason, the mark that an Issue waits on
+  a person), which changes only through the Verb for what it records.
 - **`issue link`** reads as a sentence: `<issue>` is `<link-type>`
   `<other-issue>`. `blocked-by` is the shared link type; a Wrapper adds the
   types its platform has. A blocking link takes an Issue out of ready
@@ -200,17 +213,28 @@ What each write carries:
   already closed with no Close Reason recorded (closed by a merged pull
   request, or by hand), it records the Close Reason and the reason; where
   one is recorded, it changes nothing.
+- **`issue duplicate`, `issue supersede`, and `issue merge`** close with
+  the Close Reasons whose tokens are `duplicate` and `superseded`, which
+  the default Tracker Schema declares. A Tracker Schema is its repo
+  owner's, and may declare neither. Where it lacks the one a Verb needs,
+  the Verb refuses and names the Close Reason that is missing, and
+  `issue close` refuses the two only where the schema declares them.
 - **`issue merge`** takes the survivor's new description. Each other Issue
   is closed with the duplicate Close Reason, a link to the survivor, and a
   reason the Wrapper writes that names it.
 - **`issue reopen`** names the Issue State the Issue returns to, since a
   closed Issue holds no open state, and carries its reason.
 - **`issue human-input request`** marks the Issue as waiting on a person,
-  records who and why from the note, and releases the caller's claim if
-  the caller holds one. It never releases another Actor's claim. The mark
-  is a label on every platform, and ready work leaves a marked Issue out.
-  `clear` removes the mark: the session that takes the work up again
-  claims the Issue, then clears it.
+  records who and why from the note, releases the caller's claim if the
+  caller holds one, and leaves the Issue in the Issue State named, as
+  `issue release` does. The Wrapper cannot choose that state: which one an
+  Issue waits in is the repo's Issue State Diagram's to say. A caller that
+  holds no claim names the Issue's current state to leave it where it is.
+  The Verb never releases another Actor's claim. The mark is a Stand-in
+  Label named `human` on every platform, which the Wrapper creates where
+  it is missing, and ready work leaves a marked Issue out. `clear` removes
+  the mark: the session that takes the work up again claims the Issue,
+  then clears it.
 - **`issue delete`** removes the Issue and its record. The skills close an
   Issue instead; the Verb exists so that a project can grant it case by
   case.
@@ -219,12 +243,12 @@ Compound Verbs (`issue parent create`, `issue duplicate`,
 `issue supersede`, `issue merge`, `issue human-input request`) are covered
 under [Compound Verbs](#compound-verbs).
 
-### `issue any`: acting on someone else's Issue
+### `issue any`: acting on any Issue
 
 A Verb that changes an Issue acts only on an Issue that is the caller's:
 one the caller holds the claim on, or one the caller filed that nobody
 else has claimed. The `issue any` Verb Group holds a twin of each such
-Verb, with the same arguments, for an Issue that is not the caller's:
+Verb, with the same arguments, that makes no such check:
 
 `issue any close`, `issue any reopen`, `issue any delete`,
 `issue any edit title|body|kind|priority`, `issue any label add|remove`,
@@ -233,17 +257,41 @@ Verb, with the same arguments, for an Issue that is not the caller's:
 `issue any duplicate`, `issue any supersede`, `issue any merge`,
 `issue any release`, and `issue any comment edit|delete`.
 
-- **A twin refuses an Issue that another Actor has claimed.** It reaches
-  the Issues nobody is working, and no further. The one exception is
-  `issue any release`, which exists to remove another Actor's claim, a
-  forgotten one say. Taking over a claim is that, then `issue claim`.
+A default Verb, below, is an `issue` Verb outside the `issue any` Verb
+Group, whether or not it has a twin. The ones that have a twin are the
+ones that make the check.
+
+- **A twin is its default Verb without the check.** It acts on any Issue:
+  the caller's own, one nobody has claimed, and one another Actor has
+  claimed. So a caller allowed a twin need not know whose Issue it is.
+- **A twin warns when another Actor holds the claim, and does not
+  refuse.** It prints who holds it. Changing work that someone holds
+  takes judgement and a word to the holder, as editing a file another
+  session is working in does. That discipline is the skills' to state and
+  not the Wrapper's to enforce. A description rewritten under a claim may
+  be overwritten by the holder's next rewrite.
 - **`issue release` gives up only the caller's own claim.** Having filed
-  the Issue is not enough.
-- **A Verb that names several Issues checks each one whose situation
-  changes:** the Issue a link is added to or removed from (the first
-  named), the child that `issue parent set` or `clear` moves, each Issue
-  that `issue parent create` puts under the new parent, and every Issue
-  that `issue merge` touches.
+  the Issue is not enough. `issue any release` removes another Actor's
+  claim, a forgotten one say. Taking over a claim is that, then
+  `issue claim`.
+- **A default Verb that names several Issues checks each one whose
+  situation changes:** the Issue a link is added to or removed from (the
+  first named), the child that `issue parent set` or `clear` moves, each
+  Issue that `issue parent create` puts under the new parent, and every
+  Issue that `issue merge` touches.
+- **Putting an Issue under a parent never checks the parent.**
+  `issue parent set` checks the child, and `issue create --parent=` checks
+  nothing, so whoever finds new work files it where it belongs, under an
+  Issue another Actor has claimed included. The Wrapper warns when another
+  Actor holds the parent's claim. The cost is that a default Verb can take
+  someone else's Issue out of ready work, or make a Leaf Issue a Branch
+  Issue; whoever holds it can move the child out.
+- **Holding the claim on a Branch Issue does not make its children the
+  caller's.** A pass changes a child it did not file with a twin. So a
+  pass allowed only the default Verbs can add children, and cannot
+  rewrite, close, or move the ones an earlier session filed. That is the
+  skills' own grading: adding children is routine, and removing or
+  redrawing them may be denied or asked.
 - **The comment twins are about whose comment it is.** `issue comment
   edit` and `delete` act on a comment the caller wrote, and their twins
   on anyone's.
@@ -251,19 +299,46 @@ Verb, with the same arguments, for an Issue that is not the caller's:
 No check and no twin: the reads, `issue create`, `issue comment add`, and
 `issue claim`.
 
-The split gives a project three grades. It can allow the default Verbs
-outright; allow `issue any` to a triage run, which then cannot touch work
-in progress; and put `issue any release`, the one way into an Issue that
-someone holds, behind a prompt. One rule on `issue any` covers every twin.
+The split gives a project two grades: the default Verbs, and `issue any`.
+One rule on `issue any` grants all 23 twins with nothing pinned: on a
+forge, `<where>` comes after a Verb's words, so the rule reaches every
+repo under every Forge identity. A rule that pins the repo and the
+identity, or a value such as a Close Reason, is written per twin, 23 at
+most. So is a finer grade, such as a triage run that may relabel and
+reprioritize and may not close, delete, or merge. No rule can say "every
+Issue but the ones someone holds": that is judgement. A deny or a prompt
+on a default Verb that has a twin holds only with the same on the twin,
+since the twin also acts on the caller's own Issue.
 
 The Wrapper works out whose Issue it is from the caller's Actor ID, which
 it derives from the session's environment and is never told. On a forge it
-compares that with the Actor ID markers the Wrappers themselves write on
-claims and filings. A default Verb refuses when the session has only the
-fallback Actor ID that sessions share. The check guards against mistakes
-and is not a security boundary: sub-agents share their session's Actor ID,
-a marker on a forge is text, and "filed by the caller" holds only within
-the session that filed.
+compares that with the Actor ID markers the Wrappers write. Every write a
+forge Wrapper makes carries the marker
+([ADR 0018](../../adr/0018-every-forge-operation-names-its-forge-identity.md),
+every forge operation names its Forge identity). The check reads it on
+claims, on filings, and on comments, which is how `issue comment edit`
+and `delete` tell a comment the caller wrote, and one a Wrapper wrote for
+another Verb. How a write that carries no text (a label, a link, a board
+field) bears the marker is one decision for both forge Wrappers
+(`agent-tooling-u9n.28`, decide how a forge write with no text carries the
+Actor ID).
+
+A Verb that makes the check refuses when the session has only the
+fallback Actor ID that sessions share, and so does `issue claim`: each
+turns on whose Issue it is, and that ID cannot say. The reads,
+`issue create`, `issue comment add`, and the `issue any` Verbs still
+run, so work found along the way can still be filed. Under that ID an
+`issue any` Verb takes every claim to be another Actor's: it warns
+whenever the Issue is claimed, and `issue any human-input request`
+releases no claim. The Wrappers serve work done with an agent, so a
+session with no identity of its own is a fault in its environment, and
+the refusal makes the fault visible. Its message says to report the
+fault. It does not point to `issue any`, and an Actor ID is never
+supplied by hand.
+
+The check guards against mistakes and is not a security boundary:
+sub-agents share their session's Actor ID, a marker on a forge is text,
+and "filed by the caller" holds only within the session that filed.
 
 ### `tracker`: the tracker's structure
 
@@ -285,7 +360,10 @@ One group serves labels and board alike, so an agent need not know which
 of them a platform has. Each Wrapper applies the schema to what its
 platform has. What a platform's structure needs said beyond `<where>`
 (which board, whether to create one, where the Issues of a removed option
-go) is a flag, defined here when the Wrapper that needs it is scoped.
+go) is defined here when the Wrapper that needs it is scoped, in a form
+the rules below allow. A choice that names where a Verb writes, that adds
+a step, or that a Permission rule might pin is a required positional or a
+Verb of its own, and never a flag.
 
 ## Arguments and flags
 
@@ -295,7 +373,13 @@ go) is a flag, defined here when the Wrapper that needs it is scoped.
    paths. No positional is optional. `help` is the one exception: its words
    are a tail of any length.
 2. **An optional argument is a flag,** written `--name=value` as one
-   token, after every positional.
+   token, after every positional. Everything before the first token that
+   begins with `--` is a positional, and everything from it on must be a
+   flag the Verb defines. On a Verb that takes a list of Issues and then
+   a file (`issue parent create`, `issue merge`), the file is the last
+   positional and the Issues are the ones before it, so a flag never ends
+   the list early. A file whose name begins with `-` is written
+   `./-name`.
 3. **Nothing a Permission rule might need to pin is a flag,** since a
    prefix rule cannot reach one. That is why the Issue State is a
    positional on `issue create`.
@@ -321,14 +405,25 @@ deny rule can match a word inside it.
 **Closed-set values are the Tracker Schema's words, as tokens.** An agent
 names an Issue State, Issue Kind, Issue Priority, Close Reason, or label
 by the token of the name the repo's Tracker Schema declares: the name in
-lowercase, with each run of spaces turned into one hyphen. `In review` is
-`in-review`, `Needs Eng Design` is `needs-eng-design`, and `P1` is `p1`.
-A Wrapper accepts the token and nothing else, and its refusal names the
-token. So each value has exactly one spelling in a command, and a
-Permission rule can pin it; a name with a space in it has three, one for
-each way a shell can quote it, and a Wrapper cannot tell them apart.
-`orient` and help list each value's token beside its name. Two names
-with one token are a problem in the Tracker Schema.
+lowercase, with each run of characters other than ASCII letters, digits,
+`.`, `_`, `:`, and `/` turned into one hyphen, and no hyphen left at
+either end. `In review` is `in-review`, `Needs Eng Design` is
+`needs-eng-design`, `P1` is `p1`, and `area:wrappers` is itself. A token
+therefore holds nothing a shell treats specially. A Wrapper accepts the
+token and nothing else, and its refusal names the token. So each value
+has exactly one spelling in a command, and a Permission rule can pin it;
+a name with a space in it has three, one for each way a shell can quote
+it, and a Wrapper cannot tell them apart. `orient` lists each value's
+token beside its name. Help states the rule and points to `orient`: it
+takes no `<where>`, so it cannot read a repo's Tracker Schema. Two names
+with one token, and a name whose token would be empty, are problems in
+the Tracker Schema.
+
+`issue label remove` also takes a label the Tracker Schema does not
+declare. It is named by the token of its name on the tracker, by the same
+rule, and where two labels the Issue carries share a token the Verb
+refuses and names both. A label whose token would be empty cannot be
+named to the Verb, and is left to the platform's own tools.
 
 A `<state>` argument names an open Issue State: the only way to the
 closed state is a Verb that closes, which also ends the caller's claim.
@@ -340,7 +435,12 @@ a board option, or a Stand-in Label
 error, since a prefix rule starts at the Wrapper Keywords.
 
 The general rule that a Wrapper refuses what its usage line does not define
-is the [Argument contract](../../index.md#argument-contract).
+is the [Argument contract](../../index.md#argument-contract). It describes
+the Wrappers as shipped, none of which has an optional flag: it has a
+required slot take a flag-shaped token as its value, and a tail refuse
+one. It changes to the rule above with the first Verb that ships a flag,
+which is part of the shared code this grammar needs
+([Keeping it true](#keeping-it-true)).
 
 ## Compound Verbs
 
@@ -355,7 +455,7 @@ context. The simple Verbs stay beside the compound ones.
 | `issue duplicate` | link the Issue to the canonical one; close it with the duplicate Close Reason |
 | `issue supersede` | link the Issue to its successor; close it with the superseded Close Reason |
 | `issue merge` | rewrite the survivor's description from the file; close each other Issue, pointing to the survivor |
-| `issue human-input request` | mark the Issue; record who and why; release the caller's claim, if it holds one |
+| `issue human-input request` | mark the Issue; record who and why; release the caller's claim, if it holds one; leave the Issue in the state named |
 
 Every compound Verb names its steps in its help, is safe to run again after
 a partial failure, reports which steps landed, and is to be granted as its
@@ -389,6 +489,14 @@ it needs).
 - **Exit codes** follow the
   [Exit-code contract](../../index.md#exit-code-contract), and every
   refusal names the skill to load.
+- **The refusals this grammar adds exit 2,** since in each the caller has
+  something to change. A Verb that makes the ownership check, on an
+  Issue that is not the caller's: claim it first, or use the `issue any`
+  Verb, and the message names both. A Verb that needs a Close Reason the
+  Tracker Schema does not declare: close with one it does. A Verb that
+  makes the check, or `issue claim`, under the fallback Actor ID: the
+  session's environment is what has to change, and the message says to
+  report it.
 
 ## How a Wrapper may differ
 
@@ -414,9 +522,11 @@ closed-set value follows the same rule: it is defined once, and a Wrapper
 whose platform cannot honour it refuses it with a reason and never ignores
 it.
 
-A Wrapper has a Verb for every operation in the core workflow that people
-and agents need, however risky. Which operations are core is decided in
-this design, and none is left out because it should be attended-only:
+A Wrapper has a Verb for every operation in the core workflow that work
+done with an agent needs, however risky, whether the agent works alone or
+with a person. A person working without an agent does not need the
+Wrappers. Which operations are core is decided in this proposal, and none
+is left out because it should be attended-only:
 Permission rules decide who may run each. So a Wrapper lacks a Verb for two
 reasons only: its platform cannot do the operation, or the operation is
 outside the core workflow. bdw offers Verbs only and passes none of bd's
@@ -429,9 +539,9 @@ guarantees on its platform; the differences that matter are here.
 
 | Verb | bdw (Beads) | ghw (GitHub) | fjw (Forgejo) |
 |---|---|---|---|
-| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is not recorded until Beads records open Issue States | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
-| `issue release` | clears the claim, which returns Beads' status to open; the state named is written in the note only, until Beads records open Issue States | removes the claim and moves the Issue | as ghw |
-| `issue move` | omitted until Beads records open Issue States, which the Tracker Schema does not yet have it do (`agent-tooling-c86`, status-gated Issue lifecycle on Beads) | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
+| `issue claim` | Beads' own claim: atomic, and refused when another Actor holds it. A repeat by the same Actor succeeds, and the claim carries a lease that no Verb renews yet. The state named is set in its Stand-in Label, in a second write | a comment carrying the Actor ID: not atomic, and listing claims costs a read per Issue | as ghw |
+| `issue release` | clears the claim, which returns Beads' status to open, and sets the Stand-in Label of the state named | removes the claim and moves the Issue | as ghw |
+| `issue move` | the state's Stand-in Label | the board's `Status` field, or the state's Stand-in Label where no board is linked | the state's Stand-in Label, on an exclusive scope where the server has one: a second label replaces the first |
 | `issue comment edit`, `delete` | omitted: comments are add-only | present | present; a comment's ID is unique across the repo |
 | `issue parent` Verbs | Beads' parent and child | sub-issues | omitted: no sub-issues |
 | `issue link` types | `blocked-by`, `relates-to`, `discovered-from`, chosen from the types Beads has | `blocked-by`, and `relates-to` once GitHub's own link of that name is confirmed | `blocked-by` |
@@ -442,7 +552,25 @@ guarantees on its platform; the differences that matter are here.
 | `tracker` Verbs | the Issue Kinds Beads must be told of; Beads has no list of labels apart from the ones in use, and its priorities are fixed | labels and the linked board | labels, which Forgejo shares with pull requests; there is no board |
 
 The cells are from the [2026-12-31 paper checks](2026-12-31-paper-checks.md),
-which also say what each check could not verify.
+which also say what each check could not verify. The bdw cells for
+`issue claim`, `issue release`, and `issue move` were changed after them;
+the checks' addendum says what was walked again.
+
+On Beads an open Issue State is a Stand-in Label because Beads' status
+cannot hold it. A claim sets the status to `in_progress`, and a release or
+a reopen sets it to `open`, whatever it was before. That is Beads 1.3.0's
+behaviour, and it is unchanged upstream as of 1.5.1. So Beads' status says
+only claimed, unclaimed, or closed, and on bdw:
+
+- a Verb that names a state makes two writes, the platform's own and the
+  label;
+- `issue list` filters by state itself, and leaves a waiting Issue out
+  of ready work itself, since Beads' own ready query knows neither the
+  state label nor the waiting mark;
+- an Issue filed under a parent needs its own state label set and any
+  label it inherited from the parent removed, if Beads copies a parent's
+  labels to a new child as reported upstream (to confirm when bdw is
+  scoped).
 
 ## Names that needed judgement
 
@@ -455,9 +583,15 @@ obvious:
   `issue parent` already says that parentage changes.
 - **`issue claim` and `issue release`.** Each also moves the Issue to the
   state named. They pass because the state is a required positional, so
-  the move is visible in the call and a rule can pin it.
-- **`issue human-input request`.** It also releases the caller's claim. It
-  passes because giving up one's own claim is no riskier than the mark.
+  the move is visible in the call and a rule can pin it. It follows that
+  a rule withholding `issue move` does not keep an agent from changing an
+  Issue's state: a project that pins states pins them on `issue claim`,
+  `issue release`, `issue reopen`, and `issue human-input request` as
+  well.
+- **`issue human-input request`.** It also releases the caller's claim
+  and leaves the Issue in the state named. It passes because the state
+  is a required positional, as for a claim and a release, and giving up
+  one's own claim is no riskier than the mark.
 - **`issue duplicate` and `issue supersede`.** Each closes an Issue. They
   pass because each name is the Close Reason it closes with.
 - **`issue merge`.** It closes Issues and rewrites the survivor's
@@ -468,7 +602,9 @@ obvious:
 One shared table of Verbs lives in code, with a test that every Wrapper
 implements each row or omits it with a reason. A new Verb is a new row,
 agreed in this document first. One shared function turns a Tracker Schema
-name into its token.
+name into its token, and one shared parser tells a flag from a positional.
+None of it is built (`agent-tooling-u9n.29`, build the shared Verb table, its
+test, the token function, and the argument parser).
 
 ## Alternatives ruled out
 
@@ -500,8 +636,22 @@ name into its token.
   comments, outside this grammar.
 - **Inline free text, even for a search query.** A file form would be
   needed beside it anyway.
-- **Twins that make no check at all.** Allowing `issue any` to a triage
-  run would then allow it to close or rewrite work someone holds.
+- **A twin that refuses an Issue another Actor has claimed,** with
+  `issue any release` the one way in. A small fix to an Issue in progress,
+  a wrong priority say, then meant taking the holder's claim away, which
+  disrupts more than the fix. A rule on the whole group granted
+  `issue any release` anyway, so the refusal held only where a project
+  pinned that one Verb.
+- **A parent's claim covering its children.** One claim would reach every
+  child with the default Verbs, close, delete, and merge included; every
+  check would cost a lookup of the parent; and grandchildren would need a
+  rule of their own.
+- **Checking the parent when an Issue is put under it.** Filing found work
+  under its parent is the ordinary case and would need the stricter grant,
+  and a filer would leave the parent off to avoid the refusal.
+- **The fallback Actor ID counted as an identity.** Every process without
+  a session would share it, and an agent whose session identity went
+  missing would pass as the owner of whatever was claimed under it.
 - **No check on the link, parent, merge, reopen, and delete Verbs.** The
   Verbs that hide, move, or destroy an Issue would be the only ones
   without the guard that a close has.
@@ -522,5 +672,24 @@ name into its token.
   Issue and is the person's to resolve, so `issue close` and
   `issue human-input clear` would behave differently on Beads. Ready work
   leaves out a marked Issue instead, on every platform.
+- **The waiting label declared in the Tracker Schema's label list,** under
+  a fixed name or a field that names it. Every repo needs the mark and its
+  name cannot vary, so a declared label only looks like a choice: an owner
+  can rename or delete it, and the Verbs break.
+- **`issue human-input request` with no state, or with no release.** With
+  no state the Issue is left in the state it was worked in, with nobody
+  working it. With no release the caller makes a second call, and a
+  forgotten one leaves a waiting Issue claimed by a session that stopped.
+- **Every Tracker Schema required to declare the duplicate and superseded
+  Close Reasons,** or a field saying which Close Reason plays each part.
+  The first binds every owner's schema for the sake of three Verbs. The
+  second is more to declare and validate, and is worth another look if a
+  repo wants other names.
+- **Beads' status holding the open Issue State,** as custom statuses. A
+  claim and a release each overwrite the status, so bdw would put the
+  state back in a second write, and a claim in any state but one could
+  not be shown. Recording nothing until Beads changes would leave an Issue
+  released into review looking the same as one waiting to be built, so an
+  agent's queue could not leave it out.
 - **A check on whose Issue it is as a security boundary.** The Actor ID
   cannot bear that weight; the check is kept as a guard against mistakes.

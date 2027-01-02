@@ -27,9 +27,9 @@ projects, which lives under `docs/audits/`.
   [design](projects/installer/design.md).
 - [verb-grammar](projects/verb-grammar/index.md): the one grammar for
   issue Verbs that bdw, ghw, and fjw are to be built on; its
-  [design](projects/verb-grammar/design.md) is the contract, and the dated
-  paper checks record what it was tested against before any Wrapper was
-  built on it.
+  [proposal](projects/verb-grammar/proposal.md) is the contract, and the
+  dated paper checks record what it was tested against before any Wrapper
+  was built on it.
 
 ### Tracking work
 
@@ -75,7 +75,7 @@ projects, which lives under `docs/audits/`.
 
 Dated audits that span several projects live under `audits/`; like every
 dated doc, each opens with a note giving its date and pointing to current
-state, and is otherwise never updated after its date.
+state. Each is `final`, so it is never updated to describe later state.
 
 - [The agent-versus-human line](audits/2026-10-11-agent-versus-human-line.md),
   as of 2026-10-11: every point where a Skill or Wrapper decides what an

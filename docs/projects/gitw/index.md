@@ -33,6 +33,10 @@ Code: the `cli/gitw-*` Verbs over `cli/lib/git/` and the shared
 
 ### Known gaps
 
+- The Verbs do not yet meet the lexicon's rules for a Verb: each is its
+  own executable, not a word after one `gitw` command
+  (`agent-tooling-u21p`, the git and pull-request Verbs meet the lexicon's
+  rules for a Verb).
 - Mutating Verbs refuse a cwd admitted only by `operable_from` (exit 4),
   while `use-git` still promises cross-repo writes under that interlock
   (`agent-tooling-1790288522193-11-242cbfe6`).

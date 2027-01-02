@@ -324,13 +324,15 @@ concerns (e.g., `area:skills`).
 - _Invariants_: every Issue carries at least one
 
 **Stand-in Label**: A label that stands in for a field the tracker does not
-have. It records one value the Tracker Schema requires of an Issue: its
-Issue Kind, its Issue Priority, its open Issue State, or its Close Reason.
-- _Invariants_: exists only where the tracker has no field that can hold the
-  value as the Tracker Schema declares it; never used beside such a field;
-  derived from what the Tracker Schema declares for that value, not from the
-  Issue Label Schema; attached and removed only through the Verb for that
-  value, never by name
+have. It records one value the Tracker Schema requires of an Issue (its
+Issue Kind, its Issue Priority, its open Issue State, or its Close Reason),
+or that the Issue is waiting on a person.
+- _Invariants_: exists only where the tracker has no field that can hold
+  what it records as the Tracker Schema declares it; never used beside such
+  a field; for a value, derived from what the Tracker Schema declares for
+  that value, not from the Issue Label Schema; for waiting on a person,
+  named `human` by the Wrappers on every platform; attached and removed
+  only through the Verb for what it records, never by name
 - _Avoid_: system label, managed label
 
 **Kind Label**: The Stand-in Label that records an Issue's Issue Kind.
@@ -347,9 +349,10 @@ move against it.
 **Issue State**: One state an Issue can be in, declared in the Issue State
 Diagram with what it means: what kind of attention the Issue needs next.
 - _Invariants_: every Issue is in exactly one; recorded once, in the
-  tracker's own mechanism for status where it has one, otherwise in a label
-  that only its Wrapper sets; whether an Issue is open or closed follows
-  from its Issue State
+  tracker's own mechanism for status where it has one that can hold the
+  states the Tracker Schema declares, otherwise in a label that only its
+  Wrapper sets; whether an Issue is open or closed follows from its Issue
+  State
 
 **Entry State**: The Issue State an Issue is filed in when its right state is
 not known.

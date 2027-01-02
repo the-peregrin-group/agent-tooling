@@ -1,7 +1,9 @@
 # The Verb grammar: paper checks, 2026-12-31
 
 This document captures state as of 2026-12-31. For current state, see
-[index.md](index.md) and [design.md](design.md).
+[index.md](index.md) and [proposal.md](proposal.md). The
+[addendum of 2027-01-01](2027-01-01-paper-checks-addendum.md) says how far
+these checks still hold and corrects five of their entries.
 
 Before any Wrapper was built on the Verb grammar, its draft was checked on
 paper four ways. This records what was checked, how, and what was found.
@@ -14,7 +16,8 @@ Capitalized terms are defined in [`LEXICON.md`](../../../LEXICON.md).
 
 ## What was checked and how
 
-Four paper checks read the draft of [design.md](design.md) as it stood on
+Four paper checks read the draft of [design.md](proposal.md) (since renamed
+`proposal.md`) as it stood on
 2026-12-31. None wrote to a tracker.
 
 | Check | What it read | Limits |
@@ -86,7 +89,7 @@ made is listed once. The headings sort them by what was done with them.
 
 ### Corrected in the design
 
-Wrong or silent in the draft; [design.md](design.md) is corrected the same day.
+Wrong or silent in the draft; [design.md](proposal.md) is corrected the same day.
 
 **The Beads column of the platform table** (Beads check):
 
