@@ -126,6 +126,12 @@ account, until their own epic (`agent-tooling-u21p`).
   `token` is read only by the pull-request Verbs, and a Verb of the
   grammar never falls back to it. The file holds no policy: which
   identities an agent may use in which repo is a Permission rule.
+- **The reader changes before the file does.** Today's reader takes a
+  flat file and fails on a table, so a table added under the installed
+  pull-request Verbs would make every one of them exit `1`. The change
+  that reads identities also moves the pull-request Verbs onto the new
+  reader, and the owner adds the first table only after installing it.
+  Setup says so.
 - **Where the file lives is unchanged by this work.** It is
   `~/.config/fjw/config.toml` today and moves to fjw's subdirectory of
   the Machine Config Directory under `agent-tooling-fpkl.6` (fjw's config
@@ -205,7 +211,9 @@ section says what each grant allows and recommends none.
   label reads the repo first and refuses (exit `4`) when Forgejo reports
   no write access. After every write that sets a label, fjw compares what
   Forgejo returned with what it sent, and a label that was dropped is a
-  failure that names it. Whether Forgejo's report of access is right for
+  failure (exit `4`, as on GitHub: the grant is what has to change) that
+  names the label and, for a filing, the Issue that now exists without
+  it. Whether Forgejo's report of access is right for
   a team that holds Write on issues alone is for the smoke check; if it
   is not, the refusal before the write goes and the comparison after it
   stays.
@@ -283,9 +291,12 @@ slash, and nothing else in this proposal changes.
 
 - fjw tells its own labels by name alone, so `issue label add` and
   `remove` refuse them without reading the schema.
-- A declared label named `human`, or one that begins with one of the four
-  prefixes, is a problem in the Tracker Schema, which `orient` and
-  `tracker plan` report.
+- A declared label that begins with one of the four prefixes is a
+  problem in the Tracker Schema, which `orient` and `tracker plan`
+  report. `human` is the waiting mark whether or not the schema declares
+  it: both Tracker Schemas still do, until `agent-tooling-u9n.30` (the
+  Wrappers own the label that marks an Issue as waiting on a person), and
+  fjw reports nothing for it.
 - Each Stand-in Label's description says which value it records and that
   fjw sets it.
 - **Colours.** A state, kind, or priority label takes the colour the
@@ -396,7 +407,10 @@ Verbs are. Four rules hold for every Verb.
   without harm. A run that stops part way exits `5`, says which steps
   landed, and says to run the same call again. The re-run is recognized
   by the key in the Issue's latest marked comment, before the check on
-  whose Issue it is, and finishes without posting twice.
+  whose Issue it is, and finishes without posting twice. Two Verbs have
+  no such comment to look in: a filing is looked for among the 30 Issues
+  the identity's account filed most recently, and `issue merge` keeps its
+  key in the marker of the survivor's description.
 
 | Verb | What it does, in order | What it guarantees and refuses on Forgejo |
 |---|---|---|
@@ -451,9 +465,12 @@ forge).
   leaves no marker, so a claim survives it. The reads give the holder and
   since when, and `issue any release` ends a stale one. Help says all of
   this.
+- **A claim by the Actor that already holds the Issue** posts nothing and
+  sets the state named, as on GitHub.
 - **Assignees are routing** and hold nothing. A claim assigns the
-  identity's login only when nobody is assigned, records in its marker
-  that it did, and the release that ends it unassigns only then.
+  identity's login only when nobody is assigned, and records in its
+  marker that it did. Whatever ends that claim through fjw (a release, a
+  request for a person's input, a close) unassigns only then.
   `issue claim` warns when the Issue is assigned to another account,
   because a person claims by assigning themselves.
 - **What listing costs.** Forgejo's list of Issues carries neither
@@ -512,9 +529,14 @@ exists only where the repo has dependencies turned on.
   blocker Forgejo holds, say which are pull requests or in another repo,
   and count an open one against ready work, since Forgejo will refuse the
   close either way.
-- **Adding a link that exists does nothing and succeeds.** fjw reads the
-  Issue's blockers first, so it never sends the repeat that Forgejo
-  answers with a server error (read).
+- **A blocker in another repo is a person's to remove,** in Forgejo's
+  interface: an Issue ID on fjw is a number in `<repo>`, so the Verb
+  cannot name it. A close refused over one says so.
+- **Adding a link that exists, and removing one that does not, do nothing
+  and succeed.** fjw reads the Issue's blockers first, so it never sends
+  the repeat that Forgejo answers with a server error (read). A link
+  from an Issue to itself, and one that would close a circle, are refused
+  (exit `2`).
 - **No non-blocking link is emulated.** The duplicate and supersede Verbs
   record the other Issue in a comment because each is a close that must
   carry a reason anyway. A `relates-to` made the same way could not be
@@ -562,13 +584,14 @@ GitHub:
 | closed, with a state label | "recorded as open while closed" |
 | two kind or two priority labels, or none | the value null; the labels named |
 | a Stand-in Label for a value the schema no longer declares | the value null; the label named |
+| assigned to the identity's account by a claim that has since ended | "assignee left by an ended claim" |
 | a blocker that is a pull request, or in another repo | the link, marked as such |
 
 A Verb that sets a value repairs it: a state swap leaves exactly one
 state label, a Verb that sets a state on an open Issue takes a leftover
 `close-reason/` label off, and `issue close` on an Issue that is already
 closed records the Close Reason and removes the stale state label, as
-the grammar says. `tracker plan` counts the Issues that have a problem.
+the grammar says.
 
 ### What Forgejo answers that misleads
 
@@ -651,8 +674,9 @@ for creating one.
   exclusive flag to set; an archived label the schema declares; labels
   the schema does not declare, each with how many Issues and how many
   pull requests carry it; two labels of one name; Stand-in Labels for
-  values the schema dropped, with the Issues that carry them; the number
-  of Issues that have a problem; and whether dependencies are off. Where
+  values the schema dropped, with the Issues that carry them; and whether
+  dependencies are off. The counts come from Forgejo's own list filtered
+  by one label, so `plan` reads no Issue to make them. Where
   ghw's flag for reading the schema from another branch is ratified, fjw
   honours it.
 - **`tracker apply <where>`** makes the changes that remove nothing. It
@@ -662,10 +686,13 @@ for creating one.
   back into use.
 - **`tracker prune <where>`** deletes the labels the schema does not
   declare, and the Stand-in Labels of values the schema dropped. It
-  deletes one of those only when no Issue carries it: an open Issue is
-  moved first, with `issue any move` or the edit Verbs, and a closed
-  Issue keeps the label of a dropped Close Reason, which `plan` goes on
-  reporting.
+  deletes one of those only when no Issue carries it. While an open
+  Issue carries one, `prune` refuses (exit `2`) before it deletes
+  anything, naming each Issue and the call that moves it
+  (`issue any move`, or an edit Verb). A closed Issue keeps the label of
+  a dropped Close Reason, which is left in place and which `plan` goes on
+  reporting. A Stand-in Label means nothing on a pull request, so one
+  that only pull requests carry is deleted.
 - **Labels are shared with pull requests.** Forgejo has one set of labels
   for both, so deleting a label takes it off every pull request that
   carries it. The Tracker Schema is the repo's whole list of labels, as
@@ -766,9 +793,14 @@ Beads, and the problems must be worded alike on all three.
     `issue duplicate`, `issue supersede`, the waiting mark, and
     `tracker plan`;
   - asked: every `issue any` Verb, `issue reopen`, `issue delete`,
-    `issue merge`, the comment edit and delete, a `blocked-by` link,
-    `issue close` with any other reason, `tracker apply`, and
-    `tracker prune`.
+    `issue merge`, the comment edit and delete, adding a `blocked-by`
+    link, `issue close` with each other Close Reason, `tracker apply`,
+    and `tracker prune`.
+
+  Removing a link is allowed: it can only put an Issue back into ready
+  work. A close is granted by one rule per Close Reason, each pinning
+  its token, since a broad rule that asked for every close would ask for
+  `done` as well.
 
   If a child is recorded as a blocker of its Branch Issue, the
   `blocked-by` link is what a breakdown pass files with, and whether it
@@ -780,8 +812,10 @@ Beads, and the problems must be worded alike on all three.
   docs.
 - **Before that change, a live smoke check** on a throwaway repo on the
   Forgejo host, which the maintainer creates, with an identity registered
-  for it. The check needs a Write grant, an Admin grant for
-  `issue delete`, and dependencies turned on.
+  for it. The check needs the account under a Read grant, a Write grant,
+  and an Admin grant in turn, dependencies turned on, and, for the
+  questions about teams and an organization's labels, a repo in an
+  organization with a team that holds Write on issues alone.
 - **After it, per consumer:** the owner registers the identities and
   gives the account access, a session writes the repo's rules from the
   rule set, and the owner approves `tracker apply`. Which repos those are
