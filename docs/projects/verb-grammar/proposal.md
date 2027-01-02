@@ -608,6 +608,51 @@ Schema name into its token, and one shared parser tells a flag from a
 positional. The [design](design.md) says where each lives and how a
 Wrapper joins.
 
+## Proposed changes, not yet ratified
+
+Scoping a Wrapper finds changes the grammar above needs. None below is
+ratified, and none is made in the text above or in the shared Verb
+table. Once the maintainer has ruled on them, the ratified ones are
+folded into this document and the table in one change, and this section
+goes.
+
+### From fjw's scoping
+
+[fjw's proposal](../fjw/grammar-verbs-proposal.md#changes-to-the-grammar)
+argues each. `agent-tooling-u9n.37` (the grammar and the shared Verb
+table take the changes fjw's scoping proposed) folds in the ratified
+ones.
+
+- **fjw omits the `--parent=` flag** on `issue create` and `issue list`,
+  with the reason its `issue parent` Verbs are omitted: Forgejo has no
+  sub-issues. Today the omission covers the Verbs and no flag, so the
+  shared parser accepts the flag on fjw.
+- **A Stand-in Label is named `<what>/<token>` on every Wrapper**
+  (`state/needs-triage`, `close-reason/duplicate`, `kind/bug`,
+  `priority/p1`), from one shared function. Forgejo holds an Issue to
+  one label of a scope only where the labels are named `scope/value`.
+  ghw's scoping proposed `<what>:<token>` for every Wrapper, after bdw's
+  proposed it for Beads; this replaces the colon with a slash in that
+  proposal. If the colon is kept for Beads and GitHub, the shared
+  function takes the separator, and fjw's is the slash.
+- **What a read's `labels` holds:** the labels that are not Stand-in
+  Labels. A Stand-in Label shows only as the value it records.
+
+The fjw cells of "What differs by platform":
+
+- **`issue claim`:** as ghw for the claim itself. Listing claims reads
+  the comments of each listed Issue that has any, since Forgejo has no
+  call that returns the comments of many Issues.
+- **`issue link` types:** `blocked-by`, only where the repo has
+  dependencies turned on, and a new link's other end is an Issue in the
+  same repo.
+- **`issue search`:** Forgejo's search, which also covers comments, with
+  one request per line; bare words match loosely.
+- **`tracker` Verbs:** labels, which Forgejo shares with pull requests.
+  An organization's labels are reported and never changed. There is no
+  board, so fjw omits a Verb that creates one, if ghw's scoping's is
+  ratified.
+
 ## Alternatives ruled out
 
 - **One executable per Verb** (`ghw-issue-close`). A help form cannot be

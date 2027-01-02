@@ -13,11 +13,15 @@ that file; an agent never reads or edits it. There is no Verb that
 registers a second identity or a per-repo one.
 
 Giving the machine account access is the owner's act in the forge's own
-settings: add the account to the repo as a collaborator. Read access is
-the recommended grant for pull requests (it can open, comment on, and
-close its own, and cannot merge). Whether that grant is enough to file,
-edit, and label issues is not verified yet; until it is, the plan says
-which access it proposes and why.
+settings: add the account to the repo as a collaborator. Which access it
+gets is the owner's policy, so the plan says what each grant allows and
+leaves the choice to the owner. Under Read the account can open, comment
+on, and close its own pull requests, cannot merge, and can file and
+comment on issues; it cannot set a label, and an issue it files with
+labels is created without them. Write adds labels and edits to issues
+the account did not file, and on a personal repo it also lets the
+account push code, so merging is then held back only by branch
+protection that leaves the account out.
 
 ## Where state and priority are recorded
 

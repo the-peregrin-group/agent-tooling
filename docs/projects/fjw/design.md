@@ -1,11 +1,14 @@
 # fjw design
 
 How the Forgejo Wrapper works and why. What is shipped and what is planned
-is in [index.md](index.md). The issue and label Verbs have no design yet:
-the scoping task of `agent-tooling-1vr` (implement the fjw issue and label
-Verbs), `agent-tooling-u9n.25`, writes it as a new dated proposal, and
-[issue-verbs.md](issue-verbs.md) is an earlier proposal it supersedes, not
-the plan. fjw is motivated by the same concerns and
+is in [index.md](index.md). The issue and tracker Verbs are not built:
+their names and arguments are the shared
+[Verb grammar](../verb-grammar/proposal.md)'s, and how they are built on
+Forgejo is proposed in
+[grammar-verbs-proposal.md](grammar-verbs-proposal.md), which is not yet
+ratified (`agent-tooling-1vr`, implement the fjw issue and label Verbs).
+[issue-verbs.md](issue-verbs.md) is an earlier proposal that one
+supersedes, not the plan. fjw is motivated by the same concerns and
 design choices that led to the GitHub Wrapper, and this doc assumes them;
 refer to the [ghw design](../ghw/design.md) for background.
 
@@ -166,11 +169,25 @@ no dependencies. It sends `Authorization: token …` and a fixed
   live under issues). `write:repository` covers create, close, and merge
   alike.
 - **The server-side grant is the real merge control,** and it holds even
-  against a stolen token. Merge needs code-write permission. The
-  recommended grant is Read collaborator: such an account can open PRs for
-  branches already on the forge, comment, and close PRs it opened. The
-  fallback is write permission with a branch-protection merge whitelist
-  that excludes the account.
+  against a stolen token. Merge needs code-write permission, so under a
+  Read grant the server makes merging impossible: such an account can
+  open PRs for branches already on the forge, comment, and close PRs it
+  opened. Under a Write grant, merge safety rests on a branch-protection
+  merge whitelist that excludes the account. Which grant a repo gives is
+  its owner's policy, so this says what each allows and recommends
+  neither (maintainer, 2026-10-24).
+- **What each grant allows on issues and labels,** as probed on Forgejo
+  15.0.2 on 2026-10-24 (`agent-tooling-1vr.1`, run the fjw probes against
+  a live Forgejo). Under Read the account can file an issue, comment on
+  any issue, and retitle, rewrite, close, and reopen an issue it filed.
+  Forgejo refuses (HTTP 403) those edits on another account's issue, and
+  every label write, by ID or by name, on issues and PRs alike. An issue
+  filed with labels under Read is created, with the labels silently
+  dropped. Under Write all of it works, creating, editing, and deleting
+  labels included. Filing takes label IDs only, while adding and removing
+  take IDs or names, and two labels may share a name. No shipped Verb
+  rests on these facts; the issue Verbs will
+  ([fjw's proposal](grammar-verbs-proposal.md#what-the-identity-is-granted)).
 - **A 404 on a repo is ambiguous, so the probe is lazy.** Forgejo answers
   404 for a repo the caller cannot see, the same as for one that does not
   exist. `pulls.branch_exists` therefore probes `GET /repos/{repo}` only
@@ -289,8 +306,9 @@ nothing runs from a checkout is the
   for editing a PR is high: a PR is close to done when opened, and changes
   append as comments. The convention is that a later comment supersedes the
   description. Issues differ: they are living documents, so this
-  rejection does not carry over to an issue edit Verb; whether fjw gets
-  one is for the issue Verbs' design (`agent-tooling-u9n.25`).
+  rejection does not carry over to an issue edit Verb: the shared grammar
+  has `issue edit`, and fjw is to build it (`agent-tooling-1vr.19`, fjw
+  issue edit and issue label).
 - **Exit 3 for a number of the wrong kind.** Its case: "there is no PR 12"
   is literally true, it is the server's own 404 with no policy added, and
   it costs no extra request. Rejected because 3 means "treat as an answer",
@@ -305,5 +323,7 @@ nothing runs from a checkout is the
 - **No `fjw-orient`.** The Verb set is exactly what consumers exercise;
   an orient Verb waits for a consumer that needs one. The issue Verbs are
   that consumer: `orient` is part of the shared
-  [Verb grammar](../verb-grammar/proposal.md) they are to be built on
-  (`agent-tooling-1vr`, fjw's issue and label Verbs).
+  [Verb grammar](../verb-grammar/proposal.md) they are to be built on,
+  and what it reports on Forgejo is in
+  [fjw's proposal](grammar-verbs-proposal.md#what-each-verb-does-on-forgejo)
+  (`agent-tooling-1vr.9`, fjw orient).
