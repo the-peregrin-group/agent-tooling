@@ -32,7 +32,7 @@ an action on its own, only with a human's approval, or never).
 {
   "provenance": {
     "source_repo": "the-peregrin-group/agent-tooling",
-    "source_commit": "729d952a61de2f9dc88f4db4f66008cbc6f32a26",
+    "source_commit": "9132e7601e620a787c984c3230ed83fcccbdc56d",
     "default_path": "skills/setup-issue-tracker/TRACKER.default.md"
   },
   "issue_kinds": [
@@ -497,10 +497,10 @@ Issue Label Schema above declares it and it is attached by name.
 
 An Issue State is recorded once, in the tracker's own mechanism for status
 where it has one that can hold these states, otherwise in a label that only
-its Wrapper sets. This repo's Issue Tracker is Beads. Beads' status cannot hold the seven states
-above: a claim sets it to `in_progress`, and a release or a reopen sets it
-to `open`, whatever it was. So the status records only part of an Issue's
-state:
+its Wrapper sets. This repo's Issue Tracker is Beads. Beads' status
+cannot hold the seven states above: a claim sets it to `in_progress`, and
+a release or a reopen sets it to `open`, whatever it was. So the status
+records only part of an Issue's state:
 
 - `closed`: the Issue is Closed.
 - `in_progress`: the Issue is open and someone holds a claim on it. Claiming

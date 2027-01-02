@@ -184,9 +184,10 @@ in `.beads/PRIME.md` until it has a Tracker Schema.
   `dependencies`, and `updated_at`; `bdw show <id>` gives its comments.
 - A finding for a person: `bdw comments add <id> -f <path>`, then
   `bdw label add <id> human`. The queue is `bdw human list`.
-- What Beads cannot do yet, to be said in the digest as a limit of the
-  pass: its statuses are its own and cannot record a state the diagram
-  names; it has no field for when a pass last looked at an Issue; and
+- What a pass on Beads cannot do, to be said in the digest as a limit of
+  the pass: Beads' statuses are its own and cannot record a state the
+  diagram names, and the label that is to record one is not set yet; it
+  has no field for when a pass last looked at an Issue; and
   `updated_at` does not tell a pass's own writes from anyone else's. Keep
   the time of each pass in the digest's log and judge activity against
   that.

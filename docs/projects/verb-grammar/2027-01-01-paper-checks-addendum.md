@@ -65,16 +65,19 @@ everything under "What was not verified". What does not:
   Issue, the caller's own included.
 - **"A deny that holds"** says `Bash(ghw issue delete *)` under `deny`
   cannot be reached by another spelling. It can: `issue any delete`
-  deletes too. A deny or a prompt on a default Verb holds only with the
-  same rule on its twin.
+  deletes too. A deny or a prompt on a default Verb that has a twin
+  holds only with the same rule on the twin.
 
 ## The ownership rule, walked again
 
 The rule as it stands: a default Verb that changes an Issue acts only on
 the caller's Issue (one it holds the claim on, or one it filed in this
 session that nobody else has claimed), and its `issue any` twin acts on
-any Issue, warning when another Actor holds the claim. Each operation
-below is one the skill asks for, with the Verb that carries it.
+any Issue, warning when another Actor holds the claim. A default Verb
+is any `issue` Verb outside `issue any`: the reads, `issue create`,
+`issue comment add`, and `issue claim` are default Verbs that make no
+check and have no twin. Each operation below is one the skill asks for,
+with the Verb that carries it.
 
 **work-issue**
 

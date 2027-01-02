@@ -15,7 +15,7 @@ status: current
 
 - A deny or a prompt on a Verb that makes the check holds only with the same rule on its twin, since the twin also acts on the caller's own Issue.
 - No rule can grant "every Issue but the ones someone holds"; a project that wants a narrower grade allows the twins one by one.
-- The check rests on the Actor ID, so it guards against mistakes and is not a security boundary, and a Verb that makes it refuses a session that has only the fallback Actor ID, as `issue claim` does.
+- The check rests on the Actor ID, so it guards against mistakes and is not a security boundary, and a Verb that makes it refuses a session that has only the fallback Actor ID.
 - Holding the claim on a parent does not make its children the caller's, so a pass over a Branch Issue changes a child it did not file with a twin.
 
 ## Alternatives Considered

@@ -99,8 +99,8 @@ Every read prints one JSON document, with exact times.
   `--kind=`, `--priority=`, `--label=`, `--parent=`, `--close-reason=`,
   `--claimed=yes|no|mine`, `--human-input=yes|no`,
   `--closed=only|include` (open Issues only when absent; `--close-reason=`
-  lists closed Issues without it), `--ready=yes`, and `--limit=`. A list cut short by `--limit=` says so and says how many
-  rows it left out.
+  lists closed Issues without it), `--ready=yes`, and `--limit=`. A list
+  cut short by `--limit=` says so and says how many rows it left out.
 - **Ready work** is the same on every platform: an open Issue that nobody
   has claimed, that no open Issue blocks, that has no open children, and
   that does not wait on a person. It says nothing of Issue State: an
@@ -215,10 +215,10 @@ What each write carries:
   one is recorded, it changes nothing.
 - **`issue duplicate`, `issue supersede`, and `issue merge`** close with
   the Close Reasons whose tokens are `duplicate` and `superseded`, which
-  the default Tracker Schema declares. A Tracker Schema is its repo owner's, and may declare
-  neither. Where it lacks the one a Verb needs, the Verb refuses and names
-  the Close Reason that is missing, and `issue close` refuses the two only
-  where the schema declares them.
+  the default Tracker Schema declares. A Tracker Schema is its repo
+  owner's, and may declare neither. Where it lacks the one a Verb needs,
+  the Verb refuses and names the Close Reason that is missing, and
+  `issue close` refuses the two only where the schema declares them.
 - **`issue merge`** takes the survivor's new description. Each other Issue
   is closed with the duplicate Close Reason, a link to the survivor, and a
   reason the Wrapper writes that names it.
@@ -257,7 +257,9 @@ Verb, with the same arguments, that makes no such check:
 `issue any duplicate`, `issue any supersede`, `issue any merge`,
 `issue any release`, and `issue any comment edit|delete`.
 
-A default Verb, below, is a Verb that has a twin.
+A default Verb, below, is an `issue` Verb outside the `issue any` Verb
+Group, whether or not it has a twin. The ones that have a twin are the
+ones that make the check.
 
 - **A twin is its default Verb without the check.** It acts on any Issue:
   the caller's own, one nobody has claimed, and one another Actor has
@@ -303,10 +305,10 @@ forge, `<where>` comes after a Verb's words, so the rule reaches every
 repo under every Forge identity. A rule that pins the repo and the
 identity, or a value such as a Close Reason, is written per twin, 23 at
 most. So is a finer grade, such as a triage run that may relabel and
-reprioritize and may not close, delete, or merge. No rule can say "every Issue but the ones someone
-holds": that is judgement. A deny or a prompt on a default Verb holds
-only with the same on its twin, since the twin also acts on the caller's
-own Issue.
+reprioritize and may not close, delete, or merge. No rule can say "every
+Issue but the ones someone holds": that is judgement. A deny or a prompt
+on a default Verb that has a twin holds only with the same on the twin,
+since the twin also acts on the caller's own Issue.
 
 The Wrapper works out whose Issue it is from the caller's Actor ID, which
 it derives from the session's environment and is never told. On a forge it
@@ -321,15 +323,18 @@ field) bears the marker is one decision for both forge Wrappers
 (`agent-tooling-u9n.28`, decide how a forge write with no text carries the
 Actor ID).
 
-A default Verb refuses when the session has only the fallback Actor ID
-that sessions share, and so does `issue claim`: each turns on whose Issue
-it is, and that ID cannot say. The reads, `issue create`,
-`issue comment add`, and the `issue any` Verbs still run, so work found
-along the way can still be filed. The Wrappers serve work done with an
-agent, so a session with no identity of its own is a fault in its
-environment, and the refusal makes the fault visible. Its message says to report the
-fault. It does not point to `issue any`, and an Actor ID is never supplied
-by hand.
+A Verb that makes the check refuses when the session has only the
+fallback Actor ID that sessions share, and so does `issue claim`: each
+turns on whose Issue it is, and that ID cannot say. The reads,
+`issue create`, `issue comment add`, and the `issue any` Verbs still
+run, so work found along the way can still be filed. Under that ID an
+`issue any` Verb takes every claim to be another Actor's: it warns
+whenever the Issue is claimed, and `issue any human-input request`
+releases no claim. The Wrappers serve work done with an agent, so a
+session with no identity of its own is a fault in its environment, and
+the refusal makes the fault visible. Its message says to report the
+fault. It does not point to `issue any`, and an Actor ID is never
+supplied by hand.
 
 The check guards against mistakes and is not a security boundary:
 sub-agents share their session's Actor ID, a marker on a forge is text,
@@ -417,7 +422,8 @@ the Tracker Schema.
 `issue label remove` also takes a label the Tracker Schema does not
 declare. It is named by the token of its name on the tracker, by the same
 rule, and where two labels the Issue carries share a token the Verb
-refuses and names both.
+refuses and names both. A label whose token would be empty cannot be
+named to the Verb, and is left to the platform's own tools.
 
 A `<state>` argument names an open Issue State: the only way to the
 closed state is a Verb that closes, which also ends the caller's claim.
@@ -484,12 +490,13 @@ it needs).
   [Exit-code contract](../../index.md#exit-code-contract), and every
   refusal names the skill to load.
 - **The refusals this grammar adds exit 2,** since in each the caller has
-  something to change. A default Verb on an Issue that is not the
-  caller's: claim it first, or use the `issue any` Verb, and the message
-  names both. A Verb that needs a Close Reason the Tracker Schema does
-  not declare: close with one it does. A default Verb, or `issue claim`,
-  under the fallback Actor ID: the session's environment is what has to change, and the
-  message says to report it.
+  something to change. A Verb that makes the ownership check, on an
+  Issue that is not the caller's: claim it first, or use the `issue any`
+  Verb, and the message names both. A Verb that needs a Close Reason the
+  Tracker Schema does not declare: close with one it does. A Verb that
+  makes the check, or `issue claim`, under the fallback Actor ID: the
+  session's environment is what has to change, and the message says to
+  report it.
 
 ## How a Wrapper may differ
 
@@ -579,7 +586,8 @@ obvious:
   the move is visible in the call and a rule can pin it. It follows that
   a rule withholding `issue move` does not keep an agent from changing an
   Issue's state: a project that pins states pins them on `issue claim`,
-  `issue release`, and `issue human-input request` as well.
+  `issue release`, `issue reopen`, and `issue human-input request` as
+  well.
 - **`issue human-input request`.** It also releases the caller's claim
   and leaves the Issue in the state named. It passes because the state
   is a required positional, as for a claim and a release, and giving up
