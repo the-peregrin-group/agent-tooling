@@ -164,13 +164,13 @@ one from the environment (ADR 0018 rejects both).
 
 ## The Actor ID marker
 
-The maintainer ruled on 2027-01-01 (`agent-tooling-u9n.28`, how a forge
-write with no text carries the Actor ID) that a write with nowhere to put
-text is left unmarked: a label, a link, a board field, a kind, a
-priority, a parent. A title has nowhere to put text either, so this
-proposal leaves a title edit unmarked too; that is its own reading, and
-the ruling does not list it. A write that leaves a comment or a
-description carries the Actor ID. This section says how.
+[ADR 0035](../../adr/0035-a-forge-write-carries-the-actor-id-only-in-a-comment-or-a-description.md)
+(a forge write carries the Actor ID only when it leaves a comment or a
+description) decides which writes are marked. A write that leaves a
+comment or a description carries the Actor ID. Every other write is left
+unmarked: a label, a link, a board field, a kind, a priority, a parent,
+a title, a deletion, clearing the waiting mark, and a change to the
+tracker's own labels or board. This section says how the mark is made.
 
 - **Form.** The marker is the last line of the comment or description: an
   HTML comment that ghw reads, holding `name=value` pairs. Above it, one
@@ -637,10 +637,9 @@ change 9 touches them; what they become is fjw's scoping's to say
 (`agent-tooling-u9n.25`). Whether bdw honours `--schema-ref=` or refuses
 it is bdw's scoping's (`agent-tooling-84n3.1`).
 
-The grammar's paragraph on the marker still says every write carries it,
-and so does the epic's second criterion. Bringing the grammar, ADR 0018,
-and the lexicon to the ruling is `agent-tooling-u9n.28`'s, not this
-document's.
+Which writes carry the marker is no change to the grammar from this
+document: ADR 0035 decided it, and the grammar's paragraph on the marker
+and the lexicon already follow that ADR.
 
 ## What ghw needs from shared code
 
