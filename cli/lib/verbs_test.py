@@ -878,12 +878,6 @@ class JoiningTest(unittest.TestCase):
         return (mock.patch.dict(sys.modules, {module.__name__: module}),
                 mock.patch.object(verbs, "WRAPPERS", wrappers))
 
-    def test_no_wrapper_has_joined_yet(self):
-        # Delete this with the first change that puts a Wrapper on the
-        # grammar; it is here so that the skips above are no surprise.
-        for wrapper in verbs.WRAPPERS:
-            self.assertIsNone(verbs.declared(wrapper))
-
     def test_handlers_and_unbuilt_come_from_the_module_the_table_names(self):
         handlers = _without(_implementable("ghw"), "issue merge")
         modules, wrappers = self._built(
@@ -943,10 +937,12 @@ class JoiningTest(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 _imports_the_shared_table(lost, scratch)
 
-    def test_bdws_command_is_read_and_is_not_built_on_the_table(self):
-        # Today it passes its arguments through to bd. That the trace
-        # really followed its imports is the helper's own check.
-        self.assertFalse(_imports_the_shared_table(CLI / "bdw"))
+    def test_this_repos_own_commands_are_read(self):
+        # bdw runs the grammar's Verbs, and git's are outside the grammar.
+        # That the trace really followed the imports is the helper's own
+        # check.
+        self.assertTrue(_imports_the_shared_table(CLI / "bdw"))
+        self.assertFalse(_imports_the_shared_table(CLI / "gitw-commit"))
 
     def test_handlers_that_are_not_a_mapping_fail_loudly(self):
         modules, wrappers = self._built(HANDLERS=list(_implementable("ghw")))

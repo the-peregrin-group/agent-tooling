@@ -7,8 +7,10 @@ status: wip
 This document captures state as of 2027-01-02. For current state, see
 [index.md](index.md).
 
-Nothing here is built, and the maintainer has not ratified it: what needs
-a ruling is under [Decisions for the maintainer](#decisions-for-the-maintainer).
+Only the frame is built (order 2 of [the breakdown](#the-breakdown);
+[design.md](design.md) describes it). The maintainer has not ratified this
+proposal: what needs a ruling is under
+[Decisions for the maintainer](#decisions-for-the-maintainer).
 While its status is `wip` this proposal is revised in place, and its
 history is in git.
 

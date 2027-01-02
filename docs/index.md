@@ -13,7 +13,9 @@ projects, which lives under `docs/audits/`.
 
 ### Wrappers and the Installer
 
-- [bdw](projects/bdw/index.md): the Wrapper over Beads.
+- [bdw](projects/bdw/index.md): the Wrapper over Beads; its
+  [design](projects/bdw/design.md) covers how its own Verbs run, and the
+  rebuild proposal and the dated bd survey what is still to be built.
 - [fjw](projects/fjw/index.md): the Wrapper over a Forgejo forge; its
   [design](projects/fjw/design.md) and the superseded issue-verbs proposal.
 - [ghw](projects/ghw/index.md): the Wrapper over GitHub, with the triage
@@ -240,10 +242,12 @@ flag (the shared case for the `gitw-*`, `ghw-*`, and `fjw-*` Verbs lives
 in `cli/ghw_test_support.py`; `tooling-install`'s cases are in
 `cli/lib/install_test.py`).
 
-`bdw` is outside the contract today: it passes its arguments to `bd`,
-whose own parser owns the refusal. It comes under the contract, through
-the shared parser, when the rebuild (`agent-tooling-84n3`) gives it only
-Verbs of its own
+`bdw` is under the contract, through the shared parser, where its first
+word is `help` (alone, or followed by one of these four words), `orient`,
+`issue`, or `tracker`. With any other first word, and for help about any
+other word, it passes its arguments to `bd`, whose own parser owns the
+refusal. Those calls end when the rebuild (`agent-tooling-84n3`) leaves it
+only Verbs of its own
 ([ADR 0030](adr/0030-bdw-offers-only-its-own-verbs.md), bdw offers only
 its own Verbs). The `triage-*` reference wrappers have not been audited
 against it.

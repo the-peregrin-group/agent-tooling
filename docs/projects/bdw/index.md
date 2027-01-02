@@ -19,16 +19,18 @@ it. Its lifecycle is independent of this repo's
 [Beads trial](../beads-trial/index.md), which is its first consumer.
 
 `bdw` also carries the Beads policy that Permission rules cannot express.
-Today it does so by passing bd's commands through with a few thin
-intercepts, and has no Verbs of its own; every argument check is an
-equality test on whole arguments, not parsing of bd's grammar. That shape
-is the tiers of
+It is being rebuilt to offer only Verbs of its own
+([ADR 0030](../../adr/0030-bdw-offers-only-its-own-verbs.md)), on the
+shared [Verb grammar](../verb-grammar/index.md). A call whose first word
+is `help`, `orient`, `issue`, or `tracker` is one of those Verbs;
+[design.md](design.md) says how one runs, and the Known gaps which are not
+built. Every other call, and `bdw help` about any other word, passes
+through to bd with a few thin intercepts, each an equality test on whole
+arguments and not parsing of bd's grammar. That shape is the tiers of
 [ADR 0010](../../adr/0010-bdw-carries-beads-policy-in-tiers.md), which
-[ADR 0030](../../adr/0030-bdw-offers-only-its-own-verbs.md) (bdw offers
-only its own Verbs) supersedes: the rebuild replaces pass-through with
-Verbs on the shared [Verb grammar](../verb-grammar/index.md).
+ADR 0030 supersedes.
 
-What one call does:
+What one passed-through call does:
 
 1. Refuse:
    - any argument equal to `--actor` or starting with `--actor=`, wherever
@@ -275,8 +277,8 @@ its commits carry one identity.
 | Capability | State | Where |
 |---|---|---|
 | Actor derivation on every call from the harness's session ID, set as `BD_ACTOR` and `BEADS_ACTOR`, and the session ID set as `CLAUDE_SESSION_ID` | shipped | `bdw`; `cli/lib/actor.py` |
-| Refusal of bd's `--actor` flag in any position | shipped | `bdw` |
-| Refusal of the database-switching flags in any position, and of a flag before the verb | shipped | `bdw` |
+| Refusal of bd's `--actor` flag in any position of a passed-through call | shipped | `bdw` |
+| Refusal of the database-switching flags in any position of a passed-through call, and of a flag before the verb | shipped | `bdw` |
 | Refusal to run without the workspace's Beads config | shipped | `bdw` |
 | Verified bd versions: writes refused and reads warned on any other version | shipped | `bdw` |
 | `bd` run as a child process, arguments unchanged, output and termination signals relayed | shipped | `bdw` |
@@ -284,14 +286,21 @@ its commits carry one identity.
 | Exit codes per the [Exit-code contract](../../index.md#exit-code-contract) | shipped | `bdw` |
 | Coalesced background push to the Dolt remote after writes, restarted by any later call when owed, with the failure warning | shipped | `bdw`; `cli/lib/bdw_push.py`, `cli/lib/bdw_push_state.py` |
 | Fail-closed push-host allowlist in the Machine Config Directory, plus refusal of a Dolt remote on the code's own repository | shipped | `cli/lib/bdw_push.py`; [the push-host allowlist](#the-push-host-allowlist) |
+| `bdw help`: bdw's own pages for its Verbs and Verb Groups, with what it omits and what is not built yet | shipped | [design](design.md#which-calls-are-bdws); `cli/lib/beads/handlers.py` |
+| The one way a Verb of bdw's own runs bd: the Actor, the probes, JSON in, failures as exit codes, the push | shipped | [design](design.md#what-surrounds-a-verb); `cli/lib/beads/` |
 | Verbs on the shared grammar with per-Verb help, in place of pass-through | planned | [Verb grammar](../verb-grammar/proposal.md); `agent-tooling-84n3` (the bdw rebuild) |
 | How each Verb runs on Beads, what bd can do that no Verb reaches, and the order the rebuild lands in | proposed | [rebuild proposal](rebuild-proposal.md), which lists the Issues in order |
 
 ### Known gaps
 
-- bdw has no Verbs of its own for issues yet: it passes bd's commands
-  through, so nothing it offers meets the lexicon's rules for a Verb
-  (`agent-tooling-84n3`, the bdw rebuild).
+- Of the grammar's Verbs bdw has built only `help`. `orient` and every
+  `issue` and `tracker` Verb Beads can do exit 2, naming the Issue that
+  builds them; `bdw help` lists them by Issue. Until then the work is done
+  by bd's commands, passed through, which do not meet the lexicon's rules
+  for a Verb (`agent-tooling-84n3`, the bdw rebuild).
+- A passed-through bd command given an Issue ID that names nothing exits
+  1, where the Exit-code contract says 3 (`agent-tooling-cjvo.8`). bdw's
+  own Verbs exit 3.
 - A caller-set `BEADS_DIR` still moves bd to another database, which the
   refused database-switching flags cannot (`agent-tooling-24u`).
 

@@ -44,9 +44,10 @@ only its own Verbs),
 
 ## Status
 
-No Wrapper implements the grammar yet. Today's Verbs are the separate
-`ghw-*` and `fjw-*` executables and bdw's pass-through to `bd`, which each
-Wrapper's own project documents.
+bdw is built on the grammar, and of its Verbs has only `help`; ghw and fjw
+are not on it yet. The work is still done by the separate `ghw-*` and
+`fjw-*` executables and bdw's pass-through to `bd`, which each Wrapper's
+own project documents.
 
 | Capability | State | Where |
 |---|---|---|
@@ -62,6 +63,8 @@ Wrapper's own project documents.
 - Reading a Tracker Schema does not report two names that share a token,
   or a name whose token is empty, though the grammar calls both problems
   in the schema (`agent-tooling-u9n.31`).
+- A refused Verb exits 120, and not 2, when the reader of its stderr has
+  gone away (`agent-tooling-u9n.40`).
 
 What each Wrapper lacks is in its own Known gaps
 ([bdw](../bdw/index.md), [ghw](../ghw/index.md), [fjw](../fjw/index.md)).

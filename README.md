@@ -10,7 +10,8 @@ Shared tooling for Claude Code agents:
 - **The Beads wrapper** (`cli/bdw`): runs the real `bd` as a child process
   with `BD_ACTOR` and `BEADS_ACTOR` set to the session actor, refusing the
   calls that would falsify the actor or point bd at another database, and
-  writes on bd versions it has not been verified against. See
+  writes on bd versions it has not been verified against. Verbs of its own
+  are replacing bd's commands. See
   [bdw](docs/projects/bdw/index.md).
 - **Eighteen skills** (`skills/`): `use-git`, `use-github`, `use-forgejo`,
   `use-bd`, `setup-issue-tracker`, `create-issue`, `work-issue`,

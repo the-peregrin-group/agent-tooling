@@ -12,7 +12,9 @@ through. `bdw` records which session acted (the Actor), runs `bd` with
 the arguments unchanged, and refuses the few calls listed below, so bd's
 own help is the reference for flags: `bdw help <verb> [<subcommand>]`.
 (`bdw <verb> --help` can prompt or match a deny rule; `bdw help` never
-does.) Every help output, bd usage error, and `bdw` refusal ends with
+does.) `bdw help` with no verb is about the Verbs of its own that `bdw` is
+being given; it says which are built, and this skill teaches bd's commands
+until they are. Every help output, bd usage error, and `bdw` refusal ends with
 "Agents, load /use-bd immediately.": that line is pointing here.
 
 Three rules hold for every call:
