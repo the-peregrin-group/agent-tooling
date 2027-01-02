@@ -769,7 +769,10 @@ What each Verb does with them:
   already warns of this for `issue edit body`. Every Verb that rewrites
   a description reads it immediately before the write and compares the
   text in Forgejo's answer with what it sent, which narrows the race
-  and cannot close it. Help says so.
+  and cannot close it. Where the answer differs, the Verb exits `5`,
+  says that another writer changed the description as this call wrote
+  it, and says to read the Issue before running the call again. Help
+  says all of this.
 - **A filing with `--parent=` that stops before the dependency** leaves
   a child that names a parent it does not block, so the parent looks
   childless, and ready, until the call is run again. Only `issue show`
@@ -1006,7 +1009,8 @@ grammar, which are the maintainer's to confirm:
     maintainer creates: the account under a Read grant, a Write grant,
     and an Admin grant in turn, dependencies turned on, and, for the
     questions about teams and an organization's labels, a repo in an
-    organization with a team that holds Write on issues alone. It runs
+    organization with a team that holds Write on issues alone and one
+    that holds Write on pull requests alone. It runs
     calls against Forgejo's API through fjw's existing library, with a
     token of the scopes proposed here, which the maintainer arranges. It
     changes no Verb, and writes what it finds into this proposal and
