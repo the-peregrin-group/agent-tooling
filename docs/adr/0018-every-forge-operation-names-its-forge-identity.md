@@ -1,6 +1,6 @@
 ---
 date: 2026-10-27
-status: current
+status: amended
 ---
 
 # Every forge operation names its Forge identity, and every write carries the Actor ID
@@ -39,3 +39,7 @@ status: current
 
 **Description:** The Wrapper picks the identity from an environment variable or a per-repo default, with no argument.
 **Rejection rationale:** A Permission rule cannot match what is not in the command, so one grant would cover every identity.
+
+## Amended by
+
+- [ADR-0035](0035-a-forge-write-carries-the-actor-id-only-in-a-comment-or-a-description.md): only a write that leaves a comment or a description carries the Actor ID; the Wrapper leaves every other write unmarked.

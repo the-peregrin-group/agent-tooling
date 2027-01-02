@@ -36,9 +36,11 @@ only its own Verbs),
 [ADR 0032](../../adr/0032-nothing-in-a-command-does-more-than-the-words-before-it-promise.md)
 (nothing does more than the words before it promise),
 [ADR 0033](../../adr/0033-a-wrapper-set-label-records-what-a-tracker-has-no-field-for.md)
-(Stand-in Labels), and
+(Stand-in Labels),
 [ADR 0034](../../adr/0034-a-verb-acts-on-the-callers-own-issue-and-its-twin-on-any.md)
-(whose Issue a Verb acts on).
+(whose Issue a Verb acts on), and
+[ADR 0035](../../adr/0035-a-forge-write-carries-the-actor-id-only-in-a-comment-or-a-description.md)
+(which forge writes carry the Actor ID).
 
 ## Status
 
