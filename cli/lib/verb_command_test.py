@@ -22,7 +22,7 @@ from unittest import mock
 if __package__ in (None, ""):  # direct: python3 lib/verb_command_test.py
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from lib import plan, verb_command, verb_help, verbs
+from lib import plan, staging, tokens, verb_command, verb_help, verbs
 
 _ISSUE = "agent-tooling-xyz"
 _WHERE = {"bdw": [], "ghw": ["the-org/the-repo", "agent"],
@@ -184,6 +184,28 @@ class RunTest(unittest.TestCase):
                 self.assertEqual(code, plan.EXIT_OK)
                 self.assertNotIn("Agents", err)
 
+    def test_what_shared_code_raises_is_the_same_refusal(self):
+        for error in (tokens.TokenError("no such token"),
+                      staging.StagingPathError("no such token")):
+            def handler(call, error=error):
+                raise error
+            with self.subTest(error=type(error)), _built("bdw", handler):
+                self.assertEqual(
+                    _run("bdw", "issue", "claim", "x", "42"),
+                    (2, "",
+                     "error: no such token\n"
+                     "usage: bdw issue claim <state> <issue>\n"
+                     "help: bdw help issue claim\n"
+                     "Agents, load /use-bd immediately.\n"))
+
+    def test_an_exit_with_words_ends_with_the_skill_too(self):
+        def handler(call):
+            sys.exit("stopped")
+        with _built("bdw", handler):
+            self.assertEqual(
+                _run("bdw", "orient"),
+                (1, "", "stopped\nAgents, load /use-bd immediately.\n"))
+
     def test_a_crash_is_not_dressed_as_a_refusal(self):
         def crash(call):
             raise ValueError("a defect")
@@ -217,8 +239,9 @@ What it does here.
 Kind of act:
   change
 
-Whose Issue:
-  Acts only on what is the caller's own. Its twin, `{wrapper} issue any close`, makes no such check.
+Ownership:
+  Acts only where the caller holds the claim on <issue>, or filed it and nobody else has claimed it.
+  Its twin, `{wrapper} issue any close`, makes no such check.
   Refuses a session that has only the fallback Actor ID.
 
 Arguments:
@@ -244,7 +267,7 @@ Verbs:
   {wrapper} issue edit title {where}<issue> <title-file>
   {wrapper} issue edit body {where}<issue> <body-file>
 
-Twins, which act on any Issue and not only on the caller's own:
+Twins, which make no check of whose Issue or comment it is:
   {wrapper} help issue any edit
 
 Not built yet:
@@ -265,6 +288,7 @@ Agents, load /{_SKILL[wrapper]} immediately.
                     f"What this Wrapper is.\n\nVerbs:\n"
                     f"  {wrapper} help [<word>...]\n"))
                 self.assertIn(f"\n  {wrapper} help issue any\n", page)
+                self.assertNotIn(f"  {wrapper} issue any ", page)
                 self.assertIn(f"`{wrapper} help <word>...`", page)
 
     def test_every_verb_is_listed_in_help(self):
@@ -315,11 +339,12 @@ Agents, load /{_SKILL[wrapper]} immediately.
                     f"bdw has no `{name}`: Beads comments are add-only\n\n"
                     f"Add a correction.\n\n"
                     f"Agents, load /use-bd immediately.\n")
-        with _built("fjw"):
+        with _built("fjw", help={"issue parent": "Link them instead."}):
             self.assertEqual(
                 self._page("fjw", "issue", "parent"),
                 "`fjw issue parent`: a Verb Group that fjw omits\n\n"
                 "fjw has no `issue parent` Verbs: Forgejo has no sub-issues\n\n"
+                "Link them instead.\n\n"
                 "Agents, load /use-forgejo immediately.\n")
 
     def test_the_page_of_a_verb_not_built_yet_says_so(self):
@@ -336,10 +361,69 @@ Agents, load /{_SKILL[wrapper]} immediately.
                                  "issue any move": "Twin words."}):
             close = self._page("ghw", "issue", "any", "close")
             self.assertIn("Default words.", close)
-            self.assertIn("the twin of `ghw issue close`, which checks", close)
+            self.assertIn("Makes no check. Its default Verb, `ghw issue "
+                          "close`, acts only where", close)
             move = self._page("ghw", "issue", "any", "move")
             self.assertIn("Twin words.", move)
             self.assertNotIn("Default words.", move)
+
+    def test_each_line_is_on_the_pages_it_is_true_of_and_no_other(self):
+        tokens_of = {"kind", "priority", "state", "close-reason", "label"}
+        for wrapper in verbs.WRAPPERS:
+            with _built(wrapper):
+                for row in verbs.VERBS:
+                    if verbs.omission(wrapper, row) is not None:
+                        continue
+                    page = self._page(wrapper, *row.words)
+                    usage = row.usage(wrapper)
+                    written = {part.split(">")[0]
+                               for part in usage.split("<")[1:]}
+                    for line, expected in (
+                        (f"Kind of act:\n  {row.kind_of_act}\n", True),
+                        ("Acts only where", row.has_twin),
+                        (f"Its twin, `{wrapper} issue any "
+                         f"{' '.join(row.words[1:])}`", row.has_twin),
+                        ("Makes no check.", row.is_twin),
+                        ("only the fallback Actor ID",
+                         row.has_twin or row.name == "issue claim"),
+                        ("Safe to run again", bool(row.steps)),
+                        ("A flag is one token", "--" in usage),
+                        ("a token, which is", bool(written & tokens_of)),
+                    ):
+                        with self.subTest(wrapper=wrapper, verb=row.name,
+                                          line=line):
+                            self.assertEqual(line in page, expected)
+                    for name in written:
+                        with self.subTest(wrapper=wrapper, verb=row.name,
+                                          argument=name):
+                            self.assertEqual(
+                                f"  <{name}>: a path in a staging directory"
+                                in page, name.endswith("-file"))
+
+    def test_the_arguments_named_by_token_are_all_listed(self):
+        with _built("bdw"):
+            self.assertIn(
+                "  <kind>, <priority>, <state>, <close-reason>, <label>: a "
+                "token", self._page("bdw", "issue", "list"))
+
+    def test_ownership_is_stated_as_the_grammar_gives_it(self):
+        own = ("the caller holds the claim on {}, or filed it and nobody "
+               "else has claimed it.\n")
+        with _built("ghw"):
+            for name, what in (
+                ("release", "the caller holds the claim on <issue>.\n"),
+                ("comment edit", "the caller wrote <comment>.\n"),
+                ("comment delete", "the caller wrote <comment>.\n"),
+                ("link add", own.format("<issue>")),
+                ("parent set", own.format("<issue>")),
+                ("parent create", own.format("each <issue>")),
+                ("duplicate", own.format("<issue>")),
+                ("merge", own.format("<survivor> and each <other>")),
+            ):
+                for words in (f"issue {name}", f"issue any {name}"):
+                    with self.subTest(verb=words):
+                        self.assertIn(f"cts only where {what}",
+                                      self._page("ghw", *words.split()))
 
     def test_a_compound_verb_names_its_steps(self):
         with _built("ghw"):
@@ -358,6 +442,7 @@ Agents, load /{_SKILL[wrapper]} immediately.
                 verbs._OMITTED_FLAGS, {"fjw": {"parent": "no such thing"}}):
             self.assertIn("--parent: fjw refuses it: no such thing",
                           self._page("fjw", "issue", "create"))
+            self.assertNotIn("[--parent=", self._page("fjw", "issue", "create"))
 
     def test_helps_own_page_is_shared(self):
         for wrapper in verbs.WRAPPERS:

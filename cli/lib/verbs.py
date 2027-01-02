@@ -199,6 +199,26 @@ class Verb:
         return self.has_twin
 
     @property
+    def ownership(self) -> Optional[str]:
+        """What must hold for a Verb that checks ownership to act, in the
+        words of its usage line; on a twin, what its default Verb checks.
+        None for a Verb with no check and no twin."""
+        if not (self.has_twin or self.is_twin):
+            return None
+        names = [slot.name for slot in self.slots]
+        if "comment" in names:
+            return "the caller wrote <comment>"
+        # The Issues whose situation the Verb changes. The others it names
+        # (a parent, a link's far end) are never checked.
+        checked = " and ".join(
+            f"each <{slot.name}>" if slot.repeats else f"<{slot.name}>"
+            for slot in self.slots if slot.name in ("issue", "survivor", "other"))
+        if (self.default or self.name) == "issue release":
+            return f"the caller holds the claim on {checked}"
+        return (f"the caller holds the claim on {checked}, or filed it and "
+                f"nobody else has claimed it")
+
+    @property
     def refuses_fallback_actor(self) -> bool:
         """True for a Verb that refuses a session with only the fallback
         Actor ID that sessions share: each Verb that makes the ownership

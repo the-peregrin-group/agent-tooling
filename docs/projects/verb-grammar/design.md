@@ -115,14 +115,15 @@ usage line and help call the parser's own refusals carry.
 ## Running an invocation
 
 A Wrapper's command is one call, `verb_command.run(wrapper, argv)`, whose
-result it exits with. The runner walks the words to a Verb, refuses one
-the Wrapper lists as not built yet, parses the arguments, and calls the
-Wrapper's handler with a `Call`: the Verb's row, and its positionals and
-flags by name. The handler returns an exit code, or nothing when it did
-what it was asked. One handler can serve a default Verb and its twin,
-since the row says whether to make the check.
+result it exits with. A Wrapper that keeps commands of its own beside the
+grammar's, and help for them, takes those out first. The runner walks the
+words to a Verb, refuses one the Wrapper lists as not built yet, parses
+the arguments, and calls the Wrapper's handler with a `Call`: the Verb's
+row, and its positionals and flags by name. The handler returns an exit
+code, or nothing when it did what it was asked. One handler can serve a
+default Verb and its twin, since the row says whether to make the check.
 
-Every refusal of a call goes to stderr in one shape and exits 2:
+Every usage error goes to stderr in one shape and exits 2:
 
 ```
 error: no Close Reason has the token 'x'
@@ -130,6 +131,12 @@ usage: bdw issue close <close-reason> <issue> <reason-file>
 help: bdw help issue close
 Agents, load /use-bd immediately.
 ```
+
+A handler makes one by raising `Call.usage_error`, and need not convert a
+token that names nothing (`tokens.TokenError`) or a file outside the
+staging directories (`staging.StagingPathError`): the runner does. It
+validates a file with `staging.validate_staging_path`, which raises, and
+not with the helpers there that print a refusal of their own and exit.
 
 The usage line is there once a Verb was reached, and the help line
 wherever the message does not already offer a close word. The last line
@@ -145,9 +152,10 @@ Each part below is left out where it has nothing to say, and each page
 ends with the skill to load.
 
 - **A Verb:** its usage line, the Wrapper's own words, its kind of act, a
-  compound Verb's steps, whose Issue it acts on and its twin, and what the
-  usage line cannot say of its arguments: the token rule, the Wrapper's
-  link types, where a file may be, and a flag the Wrapper refuses.
+  compound Verb's steps, whose Issue or comment it checks for and its
+  twin, and what the usage line cannot say of its arguments: the token
+  rule, the Wrapper's link types, where a file may be, and a flag the
+  Wrapper refuses.
 - **A Verb Group, or the Wrapper:** the Wrapper's own words, the usage
   line of every Verb beneath it, the Verbs not built yet with the Issue
   that builds each, and what the Wrapper omits with the reason, a Verb

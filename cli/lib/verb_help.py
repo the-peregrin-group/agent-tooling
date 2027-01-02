@@ -92,7 +92,7 @@ def _verb_page(wrapper: str, row: Verb, declared: Declared) -> List[str]:
                   for number, step in enumerate(row.steps, start=1)]
                  + (["Safe to run again after a partial failure."]
                     if row.compound else [])),
-        _section("Whose Issue", _ownership(wrapper, row)),
+        _section("Ownership", _ownership(wrapper, row)),
         _section("Arguments", _arguments(wrapper, row)),
     ]
     return blocks
@@ -114,7 +114,7 @@ def _group_page(wrapper: str, group: Group, declared: Declared) -> List[str]:
         # The twins take the same arguments, so they are listed on the
         # pages of their own Verb Group and only pointed to elsewhere.
         "" if not twinned else _section(
-            "Twins, which act on any Issue and not only on the caller's own",
+            "Twins, which make no check of whose Issue or comment it is",
             [verbs.help_call(wrapper, _twin_group(group.words))]),
         _section("Not built yet", _by_issue(present, declared.unbuilt)),
         _section(f"What {wrapper} omits", _omitted(wrapper, group)),
@@ -182,11 +182,11 @@ def _ownership(wrapper: str, row: Verb) -> List[str]:
     lines = []
     if row.checks_ownership:
         twin = " ".join([wrapper, *_twin_group(row.words)])
-        lines.append("Acts only on what is the caller's own. Its twin, "
-                     f"`{twin}`, makes no such check.")
-    if row.default:
-        lines.append("Acts whether or not it is the caller's own: the twin of "
-                     f"`{wrapper} {row.default}`, which checks.")
+        lines.append(f"Acts only where {row.ownership}.")
+        lines.append(f"Its twin, `{twin}`, makes no such check.")
+    if row.is_twin:
+        lines.append(f"Makes no check. Its default Verb, `{wrapper} "
+                     f"{row.default}`, acts only where {row.ownership}.")
     if row.refuses_fallback_actor:
         lines.append("Refuses a session that has only the fallback Actor ID.")
     return lines
