@@ -63,6 +63,8 @@ own project documents.
 - Reading a Tracker Schema does not report two names that share a token,
   or a name whose token is empty, though the grammar calls both problems
   in the schema (`agent-tooling-u9n.31`).
+- A refused Verb exits 120, and not 2, when the reader of its stderr has
+  gone away (`agent-tooling-u9n.40`).
 
 What each Wrapper lacks is in its own Known gaps
 ([bdw](../bdw/index.md), [ghw](../ghw/index.md), [fjw](../fjw/index.md)).

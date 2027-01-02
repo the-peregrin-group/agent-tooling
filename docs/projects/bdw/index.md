@@ -277,8 +277,8 @@ its commits carry one identity.
 | Capability | State | Where |
 |---|---|---|
 | Actor derivation on every call from the harness's session ID, set as `BD_ACTOR` and `BEADS_ACTOR`, and the session ID set as `CLAUDE_SESSION_ID` | shipped | `bdw`; `cli/lib/actor.py` |
-| Refusal of bd's `--actor` flag in any position | shipped | `bdw` |
-| Refusal of the database-switching flags in any position, and of a flag before the verb | shipped | `bdw` |
+| Refusal of bd's `--actor` flag in any position of a passed-through call | shipped | `bdw` |
+| Refusal of the database-switching flags in any position of a passed-through call, and of a flag before the verb | shipped | `bdw` |
 | Refusal to run without the workspace's Beads config | shipped | `bdw` |
 | Verified bd versions: writes refused and reads warned on any other version | shipped | `bdw` |
 | `bd` run as a child process, arguments unchanged, output and termination signals relayed | shipped | `bdw` |

@@ -21,6 +21,7 @@ import re
 import shutil
 import signal
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import List, Mapping, Optional, Sequence, Tuple
 
@@ -40,12 +41,16 @@ _BDW = Path(__file__).resolve().parents[2] / "bdw"
 
 class BdFailure(Exception):
     """A call that ends here: `reason` is the line to print after `bdw:`,
-    and `code` the exit under the Exit-code contract."""
+    and `code` the exit under the Exit-code contract. `may_have_landed` is
+    True for a write that nothing says was refused, which a Verb must not
+    undo as if it had been."""
 
-    def __init__(self, code: int, reason: str) -> None:
+    def __init__(self, code: int, reason: str,
+                 may_have_landed: bool = False) -> None:
         super().__init__(reason)
         self.code = code
         self.reason = reason
+        self.may_have_landed = may_have_landed
 
 
 # ---------------------------------------------------------------------------
@@ -113,7 +118,8 @@ def _probe(bd: str, arguments: Sequence[str],
         stderr=subprocess.PIPE,
         timeout=_PROBE_TIMEOUT,
     )
-    return result.returncode, _parsed(result.stdout)
+    payload = _parsed(result.stdout)
+    return result.returncode, None if payload is _NOT_JSON else payload
 
 
 def _beads_dir(bd: str, environment: Mapping[str, str]) -> Path:
@@ -154,6 +160,9 @@ class Bd:
     Issues, and 1, with bd's reason, for anything else. bd's stderr is
     read for that and never shown, hints and housekeeping lines included.
 
+    `--json` goes last, so the arguments hold no bare `--`: text that may
+    begin with `-` is passed as `--flag=<text>` or in a file.
+
     actor -- the Actor ID bd records for this session.
     push_due -- whether a write has landed, or may have.
     """
@@ -184,66 +193,100 @@ class Bd:
         """What `bd <arguments> --json` answers. Output that is not JSON
         is a failure, exit 1."""
         payload = self._run(arguments, writes=False)
-        if payload is None:
+        if payload is _NOT_JSON:
             raise BdFailure(plan.EXIT_BROKEN, (
                 f"bd {arguments[0]} answered with something that is not JSON"))
         return payload
 
     def write(self, *arguments: str) -> object:
         """Run a bd command that writes, and return what it answers, or
-        None where that is not JSON: the write has landed either way."""
+        None where that is not JSON: the write has landed either way.
+
+        One write names one Issue. Given several, bd may change some and
+        fail, which this reports as a write that did not land."""
         if self.is_read:
             raise RuntimeError(f"bd {arguments[0]} writes, and the Verb's "
                                f"row in the shared table says it reads")
-        return self._run(arguments, writes=True)
+        payload = self._run(arguments, writes=True)
+        return None if payload is _NOT_JSON else payload
 
     def _run(self, arguments: Sequence[str], writes: bool) -> object:
-        try:
-            # No timeout: a write cut short may or may not have landed.
-            result = subprocess.run(
-                [self.path, *arguments, "--json"],
-                env=dict(self.environment),
-                stdin=subprocess.DEVNULL,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-            )
-        except OSError as error:
-            raise _cannot_run(self.path, error) from error
-        code = result.returncode
+        code, stdout, stderr = self._call(arguments, writes)
         if writes and code <= 0:  # below 0, a signal ended bd
             self.push_due = True
         if code < 0:
-            raise BdFailure(plan.EXIT_BROKEN, (
+            raise BdFailure(
+                plan.EXIT_BROKEN,
                 f"bd {arguments[0]} was ended by {_signal_name(-code)}"
-                + ("; its write may have landed" if writes else "")))
-        payload = _parsed(result.stdout)
+                + ("; its write may have landed" if writes else ""),
+                may_have_landed=writes)
+        payload = _parsed(stdout)
         failure = _failure(arguments[0], code, payload,
-                           result.stderr.decode("utf-8", "replace"))
+                           stderr.decode("utf-8", "replace"), writes)
         if failure is not None:
             raise failure
         return payload
+
+    def _call(self, arguments: Sequence[str],
+              writes: bool) -> Tuple[int, bytes, bytes]:
+        """Run bd to its end; return its exit code and what it printed.
+
+        There is no timeout, since a write cut short may or may not have
+        landed. An interrupt from the terminal reaches bd too: bdw waits
+        for bd to end and then stops. bd prints to files and not to pipes,
+        so that it can finish even when bdw is killed before it.
+        """
+        with tempfile.TemporaryFile() as out, \
+                tempfile.TemporaryFile() as err:
+            try:
+                child = subprocess.Popen(
+                    [self.path, *arguments, "--json"],
+                    env=dict(self.environment), stdin=subprocess.DEVNULL,
+                    stdout=out, stderr=err)
+            except OSError as error:
+                raise _cannot_run(self.path, error) from error
+            interrupted = None
+            while True:
+                try:
+                    code = child.wait()
+                    break
+                except KeyboardInterrupt as interrupt:
+                    interrupted = interrupt
+            if interrupted is not None:
+                self.push_due = self.push_due or writes
+                raise interrupted
+            out.seek(0)
+            err.seek(0)
+            return code, out.read(), err.read()
 
 
 def _cannot_run(path: str, error: Exception) -> BdFailure:
     return BdFailure(plan.EXIT_BROKEN, f"cannot run {path}: {error}")
 
 
+# What _parsed returns for output that is not JSON. bd answers some calls
+# with a JSON null, which is an answer.
+_NOT_JSON = object()
+
+
 def _parsed(stdout: bytes) -> object:
     try:
         return json.loads(stdout.decode("utf-8", "replace"))
     except ValueError:
-        return None
+        return _NOT_JSON
 
 
 # ---------------------------------------------------------------------------
 # bd's failures
 # ---------------------------------------------------------------------------
 
-# A command that takes several IDs (`bd show`) says this of each on stderr,
-# and exits 0 when it found any of them.
-_NOT_FOUND = re.compile(r"Issue (\S+) not found")
-_NOT_FETCHED = re.compile(r"Error fetching \S+: .+")
-# Every other command fails with one of these, after a few words of its own.
+# What a command that takes several IDs says on stderr of each one it
+# leaves out. It exits 0 when it could do any of them. `bd show` prints the
+# first two, and `bd dep list` the third.
+_NOT_FOUND = re.compile(r"Issue (.*) not found")
+_NOT_FETCHED = re.compile(r"Error fetching .*")
+_SKIPPED = re.compile(r"warning: (.*) \(skipped\)")
+# How every other command seen says it, after a few words of its own.
 _NO_MATCH = re.compile(r'(?:.*: )?no issue found matching "([^"]*)"')
 _AMBIGUOUS = re.compile(
     r'(?:.*: )?ambiguous issue ID: "([^"]*)" matches (\d+) issues\b.*')
@@ -251,27 +294,39 @@ _AMBIGUOUS = re.compile(
 _ADVICE = ("Hint:", "Run 'bd ")
 
 
-def _failure(command: str, code: int, payload: object,
-             stderr: str) -> Optional[BdFailure]:
+def _failure(command: str, code: int, payload: object, stderr: str,
+             writes: bool) -> Optional[BdFailure]:
     """What a bd call that exited `code` failed with, or None when it did
-    what it was asked. An exit of 0 is not enough: see _NOT_FOUND."""
-    lines = [line.strip() for line in stderr.splitlines()]
-    lines = [line for line in lines if line and not line.startswith(_ADVICE)]
-    told = [line for line in lines
-            if _NOT_FOUND.fullmatch(line) or _NOT_FETCHED.fullmatch(line)]
-    if code == 0 and not told:
+    what it was asked. An exit of 0 is not enough: see _NOT_FOUND. Nor is
+    it for a read beside any `Error` line; a write that exits 0 beside one
+    has landed, so it is not called a failure."""
+    lines = _without_advice(stderr)
+    left_out = [line for line in lines
+                if any(pattern.fullmatch(line) for pattern in
+                       (_NOT_FOUND, _NOT_FETCHED, _SKIPPED))]
+    errors = [line for line in lines if line.startswith("Error")]
+    if code == 0 and not left_out and (writes or not errors):
         return None
-    if not told:
+    if left_out:
+        told = [line for line in lines if line in left_out or line in errors]
+    else:
         told = _reason(payload, lines)
-    several, missing = _unresolved(told)
-    if several:
-        return BdFailure(plan.EXIT_CALLER_ERROR, "; ".join(several))
-    if missing:
-        return BdFailure(plan.EXIT_NOT_FOUND, "; ".join(missing))
-    if told:
-        return BdFailure(plan.EXIT_BROKEN, "; ".join(told))
-    return BdFailure(plan.EXIT_BROKEN,
-                     f"bd {command} exited {code} and gave no reason")
+    if not told:
+        return BdFailure(plan.EXIT_BROKEN,
+                         f"bd {command} exited {code} and gave no reason")
+    causes = [_cause(line) for line in told]
+    codes = {cause for cause, _ in causes}
+    # The gravest decides, and every reason is given: a database that could
+    # not be read is not hidden behind an ID that names nothing.
+    worst = next(each for each in (plan.EXIT_BROKEN, plan.EXIT_CALLER_ERROR,
+                                   plan.EXIT_NOT_FOUND) if each in codes)
+    return BdFailure(worst, "; ".join(reason for _, reason in causes),
+                     may_have_landed=writes and code == 0)
+
+
+def _without_advice(text: str) -> List[str]:
+    lines = (line.strip() for line in text.splitlines())
+    return [line for line in lines if line and not line.startswith(_ADVICE)]
 
 
 def _reason(payload: object, lines: Sequence[str]) -> List[str]:
@@ -285,24 +340,26 @@ def _reason(payload: object, lines: Sequence[str]) -> List[str]:
         # code.
         for key in ("message", "error"):
             text = payload.get(key)
-            if isinstance(text, str) and text.strip():
-                return [text.strip()]
+            if isinstance(text, str) and _without_advice(text):
+                return _without_advice(text)
     return list(lines)
 
 
-def _unresolved(told: Sequence[str]) -> Tuple[List[str], List[str]]:
-    """What bd said of the IDs it could not resolve: the ones that name
-    several Issues, and the ones that name none."""
-    several, missing = [], []
-    for line in told:
-        ambiguous = _AMBIGUOUS.fullmatch(line)
-        absent = _NOT_FOUND.fullmatch(line) or _NO_MATCH.fullmatch(line)
-        if ambiguous:
-            several.append(f"{ambiguous.group(1)!r} is part of the IDs of "
-                           f"{ambiguous.group(2)} Issues: give the whole ID")
-        elif absent:
-            missing.append(f"no Issue has the ID {absent.group(1)!r}")
-    return several, missing
+def _cause(line: str) -> Tuple[int, str]:
+    """The exit code one line of bd's reason stands for, and the line as
+    bdw prints it."""
+    skipped = _SKIPPED.fullmatch(line)
+    told = skipped.group(1) if skipped else line
+    ambiguous = _AMBIGUOUS.fullmatch(told)
+    if ambiguous:
+        return plan.EXIT_CALLER_ERROR, (
+            f"{ambiguous.group(1)!r} is part of the IDs of "
+            f"{ambiguous.group(2)} Issues: give the whole ID")
+    absent = _NOT_FOUND.fullmatch(told) or _NO_MATCH.fullmatch(told)
+    if absent:
+        return (plan.EXIT_NOT_FOUND,
+                f"no Issue has the ID {absent.group(1)!r}")
+    return plan.EXIT_BROKEN, told
 
 
 def _signal_name(number: int) -> str:

@@ -84,18 +84,22 @@ answer, and bd's hints name raw `bd` commands that an agent is denied.
   write has landed, and calling it a failure would invite a second one.
 - **There is no timeout,** since a write cut short may or may not have
   landed.
-- **Signals are not forwarded,** as the pass-through does. There, the
+- **`SIGTERM` is not forwarded,** as the pass-through does. There, the
   call is bd's and ends when bd does. A Verb may have more writes to make,
   and a bdw that outlived its `SIGTERM` would go on to make them. So bdw
   ends at once, and the bd command it had started is left to finish by
   itself. No push is requested then; the next write's push carries
   whatever landed.
+- **An interrupt from the terminal** reaches bd as well. bdw waits for bd
+  to end, makes no further call, says whether a write may have landed,
+  and exits 130.
 
 ### What a failure means
 
 A failure is an exception, `BdFailure`, that carries the exit code and the
 reason, so that a Verb with several writes can catch it and put things
-right.
+right. It says too whether the write may have landed all the same, in
+which case there may be nothing to put right.
 
 | bd says | Exit |
 |---|---|
@@ -107,17 +111,23 @@ right.
 A usage error of bd's is 1 here and 2 in the pass-through: the arguments
 are bdw's, so the caller can do nothing about them.
 
+When bd gives several reasons, the gravest decides the exit (1, then 2,
+then 3) and all are printed. An ID that names nothing is an answer, and it
+must not hide a database that could not be read.
+
 bd 1.3.0's exit code and its JSON do not tell these apart, so bdw reads
 its text, and each wording is pinned by a test:
 
-- `bd show` with several IDs exits 0 when it finds any of them, and names
-  the missing ones only on stderr. bdw fails the whole call, so that a
-  caller never takes a short answer for a complete one.
+- `bd show` and `bd dep list` with several IDs exit 0 when they find any of
+  them, and name the ones they left out only on stderr, each in words of
+  its own. bdw fails the whole call, so that a caller does not take a
+  short answer for a complete one. A read that exits 0 beside any line
+  that begins with `Error` fails too. A write does not: it has landed.
 - When `bd show` finds none of its IDs, its JSON says that no Issue
   matched, whatever went wrong. An ID that fits several Issues gets the
   same words. Only stderr tells them apart, so bdw reads stderr first
   there.
-- Every other command looked at says it in one message, in its JSON.
+- `bd comments` and `bd label list` say it in one message, in their JSON.
 - `bd children` of an ID that names nothing answers with an empty list and
   exits 0. bdw cannot see that from the answer: a Verb that asks for an
   Issue's children reads the Issue too.

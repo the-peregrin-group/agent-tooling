@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import functools
 import os
+import signal
 from typing import Callable, Optional
 
 from lib import verbs
@@ -39,6 +40,10 @@ def on_beads(verb: Callable[[Call, Bd], Optional[int]]
         except BdFailure as failure:
             say(failure.reason)
             return failure.code
+        except KeyboardInterrupt:
+            say("interrupted" + ("; a write may have landed"
+                                 if bd is not None and bd.push_due else ""))
+            return 128 + signal.SIGINT
         finally:
             if bd is not None:
                 push_step.after_call(bd.beads_dir, bd.path, bd.environment,

@@ -21,6 +21,7 @@ import io
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import types
@@ -182,6 +183,8 @@ class OnBeadsTest(unittest.TestCase):
              "invalid query"),
             ('{"error": "some_code", "message": "A sentence."}', "",
              "A sentence."),
+            (json.dumps({"error": "cannot close\nHint: try 'bd gate'"}), "",
+             "cannot close"),
             ('{"error": "the reason"}', "housekeeping\n", "the reason"),
             ("", "housekeeping\nError: locked\n  by another process\n",
              "locked; by another process"),
@@ -207,6 +210,51 @@ class OnBeadsTest(unittest.TestCase):
                 self.answer(out, err, code)
                 self.assert_fails(self.show("x-1", "x-9"), 3,
                                   "no Issue has the ID 'x-9'")
+
+    def test_an_id_left_out_of_an_answer_fails_the_call(self):
+        # `bd dep list` of several IDs exits 0 and warns of the ones it
+        # skipped; an ID can hold a space.
+        for err, code, reason in (
+            ('warning: resolving x-9: no issue found matching "x-9" '
+             '(skipped)\n', 3, "no Issue has the ID 'x-9'"),
+            ('warning: resolving x: ambiguous issue ID: "x" matches 2 '
+             'issues: [x-1 x-2] (skipped)\n', 2,
+             "'x' is part of the IDs of 2 Issues: give the whole ID"),
+            ("warning: resolving x-1: locked (skipped)\n", 1,
+             "resolving x-1: locked"),
+            ("Issue a b not found\n", 3, "no Issue has the ID 'a b'"),
+            ("Error reading links\n", 1, "Error reading links"),
+        ):
+            with self.subTest(err=err):
+                self.answer("[]", err, 0)
+                self.assert_fails(self.show(), code, reason)
+
+    def test_of_several_failures_the_gravest_decides_and_all_are_told(self):
+        missing = "Issue x-9 not found\n"
+        part = ('Error fetching x: ambiguous issue ID: "x" matches 2 issues: '
+                '[x-1 x-2]\n')
+        broken = "Error fetching x-1: database is locked\n"
+        no_such = "no Issue has the ID 'x-9'"
+        whole = "'x' is part of the IDs of 2 Issues: give the whole ID"
+        for err, code, reason in (
+            (missing + part, 2, f"{no_such}; {whole}"),
+            (missing + broken, 1, f"{no_such}; {broken.strip()}"),
+            (part + missing + broken, 1,
+             f"{whole}; {no_such}; {broken.strip()}"),
+        ):
+            for exit_code in (0, 1):
+                with self.subTest(err=err, exit_code=exit_code):
+                    self.answer(_NO_IDS_OUT, err, exit_code)
+                    self.assert_fails(self.show(), code, reason)
+
+    def test_words_around_an_id_do_not_make_it_missing(self):
+        for reason in (
+            'cannot close: the text "no issue found matching "x"" is in it',
+            "could not say: Issue x-9 not found in the cache",
+        ):
+            with self.subTest(reason=reason):
+                self.answer("", f"Error: {reason}\n", 1)
+                self.assert_fails(self.show(), 1, reason)
 
     def test_every_missing_id_is_named(self):
         self.answer(_NO_IDS_OUT, "Issue x-8 not found\nIssue x-9 not found\n",
@@ -249,6 +297,72 @@ class OnBeadsTest(unittest.TestCase):
         self.assert_fails(self.show(), 1,
                           "bd show answered with something that is not JSON")
 
+    def test_a_json_null_is_an_answer(self):
+        self.answer("null")
+        self.assertEqual(self.show(), (0, "null\n", ""))
+
+    def test_an_interrupt_waits_for_bd_and_stops_the_verb(self):
+        # The terminal interrupts bd too; this bd finishes all the same.
+        real, waits = subprocess.Popen.wait, []
+
+        def wait(child, timeout=None):
+            waits.append(child)
+            if len(waits) == 1:
+                raise KeyboardInterrupt
+            return real(child, timeout)
+
+        @on_beads
+        def write_twice(call, bd):
+            waits.clear()
+            with mock.patch.object(subprocess.Popen, "wait", wait):
+                bd.write("update", "x-1")
+            bd.write("close", "x-1")
+
+        @on_beads
+        def read(call, bd):
+            waits.clear()
+            with mock.patch.object(subprocess.Popen, "wait", wait):
+                bd.read("show", "x-1")
+
+        self.assertEqual(
+            self.run_verb(write_twice, "issue", "claim", "open", "x-1"),
+            (130, "", "bdw: interrupted; a write may have landed\n"
+             + _SKILL_LINE))
+        self.assertEqual(len(waits), 2)
+        self.assertEqual(self.calls()[-1], "update x-1 --json")
+        self.assertEqual(self.pushes, ["request_push"])
+        self.pushes.clear()
+        self.assertEqual(self.run_verb(read, "issue", "show", "x-1"),
+                         (130, "", "bdw: interrupted\n" + _SKILL_LINE))
+        self.assertEqual(self.pushes, [])
+
+    def test_a_failure_says_whether_a_write_may_have_landed(self):
+        found = []
+
+        @on_beads
+        def verb(call, bd):
+            for run in (bd.read, bd.write):
+                try:
+                    run("update", "x-1")
+                except bd_module.BdFailure as failure:
+                    found.append(failure.may_have_landed)
+        for err, code, expected in (
+            ("Error: refused\n", 1, [False, False]),
+            ("Issue x-1 not found\n", 0, [False, True]),
+        ):
+            found.clear()
+            self.answer("", err, code)
+            self.run_verb(verb, "issue", "claim", "open", "x-1")
+            self.assertEqual(found, expected)
+        found.clear()
+        (self.root / "signal").touch()
+        self.run_verb(verb, "issue", "claim", "open", "x-1")
+        self.assertEqual(found, [False, True])
+
+    def test_a_write_that_exits_0_beside_an_error_line_has_landed(self):
+        self.answer("{}", "Error: could not refresh a cache\n", 0)
+        self.assertEqual(self.claim(), (0, "", ""))
+
     def test_a_bd_ended_by_a_signal(self):
         (self.root / "signal").touch()
         self.assert_fails(self.show(), 1, "bd show was ended by SIGKILL")
@@ -284,6 +398,15 @@ class OnBeadsTest(unittest.TestCase):
         fake.unlink()
         self.assert_fails(self.show(), 1, "bd not found on PATH")
 
+    def test_a_bd_that_cannot_start_after_the_probes(self):
+        @on_beads
+        def verb(call, bd):
+            (self.root / "bd").unlink()
+            bd.read("show", "x-1")
+        code, _, err = self.run_verb(verb, "issue", "show", "x-1")
+        self.assertEqual(code, 1)
+        self.assertIn(f"bdw: cannot run {self.root / 'bd'}: ", err)
+
     def test_a_bd_that_is_bdw_itself_is_treated_as_absent(self):
         (self.root / "bd").unlink()
         bdw = Path(__file__).resolve().parents[2] / "bdw"
@@ -310,6 +433,39 @@ class OnBeadsTest(unittest.TestCase):
                 self.answer(out)
                 self.assertEqual(self.claim(), (0, "", ""))
                 self.assertEqual(self.pushes, ["request_push"])
+
+    def test_every_kind_of_act_but_a_read_may_write(self):
+        @on_beads
+        def verb(call, bd):
+            bd.write("update", "x-1")
+        for argv in (("issue", "delete", "x-1"), ("tracker", "apply"),
+                     ("issue", "create", "bug", "p1", "open", "/tmp/claude/x")):
+            with self.subTest(argv=argv):
+                self.pushes.clear()
+                self.assertEqual(self.run_verb(verb, *argv)[0], 0)
+                self.assertEqual(self.pushes, ["request_push"])
+
+    def test_a_read_warns_of_a_failed_push_and_restarts_an_owed_one(self):
+        state = bdw_push.state_dir(
+            self.root / ".beads", {"XDG_STATE_HOME": str(self.root / "state")})
+        state.mkdir(parents=True)
+        (state / "pending").touch()
+        (state / "last-failure.json").write_text(
+            '{"time": "noon", "reason": "no route"}')
+        code, out, err = self.show()
+        self.assertEqual((code, out), (0, "{}\n"))
+        self.assertIn("warning: the last push of this Beads database to its "
+                      "Dolt remote failed (noon: no route)", err)
+        self.assertEqual(self.pushes, ["resume_push"])
+        self.assertEqual(self.show(BD_NO_PUSH="1"), (0, "{}\n", ""))
+
+    def test_a_push_step_that_breaks_does_not_change_the_exit(self):
+        def explode(*_):
+            raise RuntimeError("boom")
+        with mock.patch.object(bdw_push, "request_push", explode):
+            self.assertEqual(
+                self.claim(),
+                (0, "", "bdw: warning: the push step failed: boom\n"))
 
     def test_a_write_that_fails_asks_for_none(self):
         self.answer("", "Error: claimed by someone else\n", 1)
